@@ -64,6 +64,11 @@ DRIVERS = [
 
 DEMO_RIDER_PHONE = "+2348012345678"
 
+OTHER_RIDERS = [
+    ("Sadiq", "Lawal"), ("Halima", "Jibrin"), ("Tunde", "Bakare"), ("Maryam", "Salihu"),
+    ("Chidi", "Eze"), ("Hauwa", "Musa"), ("Kabiru", "Ahmed"), ("Blessing", "Okon"),
+]
+
 
 class Command(BaseCommand):
     help = "Load demo data for Minna Ride"
@@ -132,6 +137,8 @@ class Command(BaseCommand):
             for ride in rider.rides.all():
                 Ride.objects.filter(pk=ride.pk).update(created_at=ride.completed_at)
 
+        self._seed_city_activity(drivers, vtypes, pricing)
+
         if not User.objects.filter(username="admin").exists():
             User.objects.create_superuser("admin", "admin@minnaride.local", "admin12345")
             self.stdout.write(self.style.WARNING("Created admin login admin / admin12345 – change it."))
@@ -141,3 +148,47 @@ class Command(BaseCommand):
                 f"Seeded {Place.objects.count()} places, {len(drivers)} online demo drivers, "
                 f"demo rider {DEMO_RIDER_PHONE} (OTP 123456)."
             ))
+
+    def _seed_city_activity(self, drivers, vtypes, pricing):
+        """Two weeks of completed rides from several riders, so the admin dashboard has data."""
+        if Ride.objects.filter(rider__phone__startswith="+23481100000").exists():
+            return
+        riders = []
+        for i, (first, last) in enumerate(OTHER_RIDERS, start=1):
+            phone = f"+23481100000{i:02d}"
+            u, _ = User.objects.update_or_create(phone=phone, defaults={
+                "username": phone, "first_name": first, "last_name": last, "role": User.ROLE_RIDER,
+            })
+            Wallet.for_user(u)
+            riders.append(u)
+        places = list(Place.objects.all())
+        weights = {"keke": 5, "mini": 3, "sedan": 2, "suv": 1}
+        codes = [c for c, w in weights.items() for _ in range(w)]
+        now = timezone.now()
+        for day in range(13, -1, -1):
+            # Busier towards the weekend and growing over the fortnight.
+            per_day = 4 + (13 - day) // 3 + random.randint(0, 3)
+            for _ in range(per_day):
+                a, b = random.sample(places, 2)
+                vt = vtypes[random.choice(codes)]
+                driver = random.choice([d for d in drivers if d.vehicle_type_id == vt.pk])
+                km = road_distance_km(a.lat, a.lng, b.lat, b.lng)
+                fare = fare_for(pricing, vt, km)
+                when = now - timedelta(days=day, hours=random.randint(0, 10), minutes=random.randint(0, 59))
+                if when > now:
+                    when = now - timedelta(minutes=random.randint(5, 120))
+                cancelled = random.random() < 0.08
+                ride = Ride.objects.create(
+                    rider=random.choice(riders), driver=None if cancelled else driver, vehicle_type=vt,
+                    status=Ride.STATUS_CANCELLED if cancelled else Ride.STATUS_COMPLETED,
+                    pickup_name=a.name, pickup_lat=a.lat, pickup_lng=a.lng,
+                    dropoff_name=b.name, dropoff_lat=b.lat, dropoff_lng=b.lng,
+                    distance_km=km, duration_min=trip_minutes(km, vt.avg_speed_kmh),
+                    estimated_fare=fare, final_fare=None if cancelled else fare,
+                    tip=0 if cancelled else random.choice([0, 0, 0, 100, 200, 500]),
+                    payment_method=random.choice(["cash", "cash", "transfer", "card", "wallet"]),
+                    is_paid=not cancelled, rating=None if cancelled else random.choice([4, 5, 5, 5]),
+                    accepted_at=None if cancelled else when, started_at=None if cancelled else when,
+                    completed_at=None if cancelled else when,
+                )
+                Ride.objects.filter(pk=ride.pk).update(created_at=when)

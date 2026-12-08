@@ -40,3 +40,40 @@ class RideAdmin(admin.ModelAdmin):
     search_fields = ("pickup_name", "dropoff_name", "rider__phone", "driver__plate_number")
     date_hierarchy = "created_at"
     raw_id_fields = ("rider", "driver")
+
+
+# --- Dashboard on the admin home page ---------------------------------------------
+
+from django.contrib import messages  # noqa: E402
+from django.shortcuts import redirect  # noqa: E402
+from django.views.decorators.http import require_POST  # noqa: E402
+
+from . import dashboard  # noqa: E402
+
+_default_index = admin.site.index
+
+
+def _dashboard_index(request, extra_context=None):
+    from django.utils import timezone
+    hour = timezone.localtime().hour
+    greeting = "Good morning" if hour < 12 else "Good afternoon" if hour < 17 else "Good evening"
+    return _default_index(request, {**dashboard.build(), "greeting": greeting, **(extra_context or {})})
+
+
+admin.site.index = _dashboard_index
+
+
+@require_POST
+def toggle_surge(request):
+    """One-click surge on/off from the dashboard (staff only, via admin_view)."""
+    if not request.user.has_perm("rides.change_pricingsettings"):
+        messages.error(request, "You don't have permission to change pricing.")
+        return redirect("admin:index")
+    p = PricingSettings.current()
+    p.surge_enabled = not p.surge_enabled
+    p.save()
+    messages.success(
+        request,
+        f"Surge pricing is now ON ({p.surge_multiplier}x)." if p.surge_enabled else "Surge pricing is now OFF.",
+    )
+    return redirect("admin:index")

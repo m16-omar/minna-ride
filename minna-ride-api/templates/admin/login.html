@@ -1,0 +1,110 @@
+{% load i18n static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in | Minna Ride Admin</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; color: #111; background: #fff; display: grid; grid-template-columns: 1.1fr 1fr; }
+    @media (max-width: 860px) { body { grid-template-columns: 1fr; } .hero { display: none; } }
+
+    .hero { position: relative; overflow: hidden; background: linear-gradient(145deg, #00A651 0%, #008A43 55%, #006B34 100%); color: #fff; padding: 48px 56px; display: flex; flex-direction: column; justify-content: space-between; }
+    .hero::before, .hero::after { content: ""; position: absolute; border-radius: 50%; background: rgba(255,255,255,.07); }
+    .hero::before { width: 420px; height: 420px; right: -140px; top: -120px; }
+    .hero::after { width: 520px; height: 520px; left: -200px; bottom: -260px; }
+    .brand { display: flex; align-items: center; gap: 14px; position: relative; z-index: 1; }
+    .mark { width: 52px; height: 52px; border-radius: 16px; background: #fff; display: grid; place-items: center; box-shadow: 0 10px 30px rgba(0,0,0,.15); }
+    .brand b { font-size: 24px; font-weight: 900; letter-spacing: -0.4px; }
+    .brand b span { color: #111; }
+    .pitch { position: relative; z-index: 1; max-width: 460px; }
+    .pitch h1 { font-size: 42px; line-height: 1.1; margin: 0 0 14px; letter-spacing: -1px; font-weight: 900; }
+    .pitch p { font-size: 16px; line-height: 1.55; opacity: .9; margin: 0 0 28px; }
+    .feat { display: grid; gap: 12px; }
+    .feat div { display: flex; gap: 12px; align-items: center; font-weight: 600; font-size: 14.5px; }
+    .feat i { width: 34px; height: 34px; border-radius: 10px; background: rgba(255,255,255,.16); display: grid; place-items: center; font-style: normal; flex: none; }
+    .stats { display: flex; gap: 12px; position: relative; z-index: 1; }
+    .stats div { background: rgba(0,0,0,.18); border-radius: 14px; padding: 12px 16px; font-size: 12px; font-weight: 600; }
+    .stats b { display: block; font-size: 20px; }
+
+    .panel { display: grid; place-items: center; padding: 40px 24px; background: #fff; }
+    .card { width: 100%; max-width: 380px; }
+    .card .mark { width: 44px; height: 44px; border-radius: 13px; background: #00A651; box-shadow: none; margin-bottom: 22px; }
+    .card h2 { margin: 0 0 6px; font-size: 28px; font-weight: 900; letter-spacing: -0.5px; }
+    .card .lead { margin: 0 0 28px; color: #6B7280; font-size: 15px; }
+    label { display: block; font-size: 13px; font-weight: 700; margin: 0 0 6px; }
+    .field { margin-bottom: 16px; }
+    .input { position: relative; }
+    .input svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); fill: #9CA3AF; width: 18px; height: 18px; }
+    input[type=text], input[type=password] { width: 100%; height: 52px; border-radius: 14px; border: 1.5px solid #E5E7EB; background: #F9FAFB; padding: 0 14px 0 44px; font-size: 15px; font-family: inherit; color: #111; transition: border-color .15s, background .15s, box-shadow .15s; }
+    input:focus { outline: none; border-color: #00A651; background: #fff; box-shadow: 0 0 0 4px #E6F6EE; }
+    button { width: 100%; height: 54px; border: 0; border-radius: 14px; background: #00A651; color: #fff; font-size: 16px; font-weight: 800; font-family: inherit; cursor: pointer; margin-top: 8px; transition: background .15s, transform .05s; }
+    button:hover { background: #008A43; }
+    button:active { transform: translateY(1px); }
+    .error { background: #FDECEA; color: #B42318; border-radius: 12px; padding: 12px 14px; font-size: 13.5px; font-weight: 600; margin-bottom: 18px; }
+    .errorlist { list-style: none; padding: 0; margin: 6px 0 0; color: #B42318; font-size: 12.5px; font-weight: 600; }
+    .foot { margin-top: 26px; font-size: 12.5px; color: #9CA3AF; text-align: center; }
+    .foot a { color: #007A3D; font-weight: 700; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <section class="hero" aria-hidden="true">
+    <div class="brand">
+      <div class="mark"><svg width="30" height="30" viewBox="0 0 24 24" fill="#00A651"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5H15V3H9v2H6.5c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg></div>
+      <b>Minna <span>Ride</span></b>
+    </div>
+    <div class="pitch">
+      <h1>Your City,<br>Your Ride.</h1>
+      <p>Run Minna Ride from one place: watch rides as they happen, manage drivers, and set fares and surge across Minna.</p>
+      <div class="feat">
+        <div><i>📊</i> Live revenue and ride dashboard</div>
+        <div><i>⚡</i> One-click surge pricing</div>
+        <div><i>🛺</i> Keke, Mini Car, Sedan and SUV fleet</div>
+      </div>
+    </div>
+    <div class="stats">
+      <div><b>₦500</b>Base fare</div>
+      <div><b>₦250/km</b>Keke</div>
+      <div><b>₦350/km</b>Car</div>
+    </div>
+  </section>
+
+  <main class="panel">
+    <div class="card">
+      <div class="mark" style="display:grid;place-items:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5H15V3H9v2H6.5c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg></div>
+      <h2>Welcome back</h2>
+      <p class="lead">Sign in to the Minna Ride admin dashboard.</p>
+
+      {% if form.errors and not form.non_field_errors %}<div class="error">Please correct the errors below.</div>{% endif %}
+      {% for error in form.non_field_errors %}<div class="error">{{ error }}</div>{% endfor %}
+      {% if user.is_authenticated %}
+        <div class="error">You're signed in as {{ user.get_username }}, but that account can't open this page. Sign in with a different account.</div>
+      {% endif %}
+
+      <form action="{{ app_path }}" method="post" id="login-form">{% csrf_token %}
+        <div class="field">
+          <label for="id_username">Username</label>
+          <div class="input">
+            <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+            <input type="text" name="username" id="id_username" autocomplete="username" autocapitalize="none" autofocus required
+              maxlength="{{ form.username.field.max_length|default:150 }}" value="{{ form.username.value|default:'' }}" placeholder="admin">
+          </div>
+          {{ form.username.errors }}
+        </div>
+        <div class="field">
+          <label for="id_password">Password</label>
+          <div class="input">
+            <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM9 8V6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9z"/></svg>
+            <input type="password" name="password" id="id_password" autocomplete="current-password" required placeholder="••••••••">
+          </div>
+          {{ form.password.errors }}
+        </div>
+        <input type="hidden" name="next" value="{{ next }}">
+        <button type="submit">Sign in</button>
+      </form>
+      {% url 'admin_password_reset' as password_reset_url %}
+      <p class="foot">{% if password_reset_url %}<a href="{{ password_reset_url }}">Forgot password?</a> · {% endif %}<a href="/">Server status</a></p>
+    </div>
+  </main>
+</body>
+</html>

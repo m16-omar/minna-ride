@@ -1,0 +1,83 @@
+{% extends "admin/base.html" %}
+{% comment %}Minna Ride admin theme: brand colours for light and dark mode, applied to every admin page.{% endcomment %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | Minna Ride Admin{% endblock %}
+
+{% block extrastyle %}{{ block.super }}
+<style>
+  html[data-theme="light"], :root {
+    --mr-green: #00A651; --mr-green-dark: #007A3D; --mr-green-soft: #E6F6EE; --mr-ink: #111111;
+    --mr-card: #ffffff; --mr-page: #F4F5F7; --mr-line: #E5E7EB; --mr-quiet: #6B7280; --mr-up: #007A3D; --mr-down: #C62828;
+    --primary: #00A651; --secondary: #007A3D; --accent: #ffffff; --primary-fg: #fff;
+    --body-fg: #1F2328; --body-bg: #F4F5F7; --body-quiet-color: #6B7280; --body-loud-color: #111;
+    --header-color: #fff; --header-branding-color: #fff; --header-bg: #111111; --header-link-color: #fff;
+    --breadcrumbs-fg: #6B7280; --breadcrumbs-link-fg: #007A3D; --breadcrumbs-bg: #ffffff;
+    --link-fg: #007A3D; --link-hover-color: #00A651; --link-selected-fg: #00A651;
+    --hairline-color: #EEF0F2; --border-color: #E5E7EB;
+    --message-success-bg: #E6F6EE; --darkened-bg: #F9FAFB; --selected-bg: #E6F6EE; --selected-row: #F0FAF4;
+    --button-bg: #00A651; --button-hover-bg: #007A3D; --default-button-bg: #111111; --default-button-hover-bg: #000;
+    --object-tools-bg: #111111; --object-tools-hover-bg: #00A651;
+    --font-family-primary: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --mr-green: #1FB46B; --mr-green-dark: #1FB46B; --mr-green-soft: #12301F; --mr-ink: #F3F4F6;
+      --mr-card: #1A1C1F; --mr-page: #111214; --mr-line: #2A2D31; --mr-quiet: #9CA3AF; --mr-up: #4ADE80; --mr-down: #F87171;
+      --primary: #1FB46B; --secondary: #1FB46B; --body-fg: #E5E7EB; --body-bg: #111214; --body-quiet-color: #9CA3AF; --body-loud-color: #fff;
+      --header-bg: #0A0A0B; --breadcrumbs-bg: #1A1C1F; --breadcrumbs-fg: #9CA3AF; --breadcrumbs-link-fg: #4ADE80;
+      --link-fg: #4ADE80; --link-hover-color: #86EFAC; --hairline-color: #24272B; --border-color: #2A2D31;
+      --darkened-bg: #16181B; --selected-bg: #12301F; --selected-row: #12301F; --message-success-bg: #12301F;
+      --button-bg: #1FB46B; --button-hover-bg: #16A05E; --default-button-bg: #2A2D31; --object-tools-bg: #2A2D31;
+      color-scheme: dark;
+    }
+  }
+  html[data-theme="dark"] {
+    --mr-green: #1FB46B; --mr-green-dark: #1FB46B; --mr-green-soft: #12301F; --mr-ink: #F3F4F6;
+    --mr-card: #1A1C1F; --mr-page: #111214; --mr-line: #2A2D31; --mr-quiet: #9CA3AF; --mr-up: #4ADE80; --mr-down: #F87171;
+    --primary: #1FB46B; --secondary: #1FB46B; --body-fg: #E5E7EB; --body-bg: #111214; --body-quiet-color: #9CA3AF; --body-loud-color: #fff;
+    --header-bg: #0A0A0B; --breadcrumbs-bg: #1A1C1F; --breadcrumbs-fg: #9CA3AF; --breadcrumbs-link-fg: #4ADE80;
+    --link-fg: #4ADE80; --link-hover-color: #86EFAC; --hairline-color: #24272B; --border-color: #2A2D31;
+    --darkened-bg: #16181B; --selected-bg: #12301F; --selected-row: #12301F; --message-success-bg: #12301F;
+    --button-bg: #1FB46B; --button-hover-bg: #16A05E; --default-button-bg: #2A2D31; --object-tools-bg: #2A2D31;
+    color-scheme: dark;
+  }
+
+  body { background: var(--mr-page); }
+  #header { padding: 14px 32px; align-items: center; }
+  #branding h1, #site-name { margin: 0; }
+  #site-name a { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 19px; letter-spacing: -0.2px; }
+  #site-name a:hover { text-decoration: none; }
+  .mr-mark { width: 34px; height: 34px; border-radius: 10px; background: var(--mr-green); display: grid; place-items: center; flex: none; }
+  .mr-word span { color: var(--mr-green); }
+  .mr-word small { display: block; font-size: 11px; font-weight: 600; color: #9CA3AF; letter-spacing: .3px; margin-top: 1px; }
+  #user-tools { font-size: 13px; }
+  div.breadcrumbs { border-bottom: 1px solid var(--mr-line); padding: 12px 32px; }
+  #content { padding: 24px 32px; }
+  .module, .inline-group { border-radius: 14px; overflow: hidden; background: var(--mr-card); border: 1px solid var(--mr-line); }
+  .module h2, .module caption, .inline-group h2 { background: var(--mr-card); color: var(--body-fg); font-weight: 700; font-size: 13px;
+    letter-spacing: .2px; text-transform: none; padding: 12px 14px; border-bottom: 1px solid var(--mr-line); }
+  .module caption a.section, .module h2 a { color: var(--body-fg); }
+  #changelist .actions, #changelist-filter, .paginator { border-radius: 10px; }
+  .button, input[type=submit], input[type=button], .submit-row input, a.button { border-radius: 10px !important; font-weight: 700; }
+  .object-tools a { border-radius: 20px; }
+  ul.messagelist li { border-radius: 10px; margin: 0 0 8px; }
+  #nav-sidebar { background: var(--mr-card); }
+  #nav-sidebar .current-model { background: var(--mr-green-soft); }
+  thead th, tfoot td { background: var(--darkened-bg); }
+</style>
+{% endblock %}
+
+{% block branding %}
+<div id="site-name">
+  <a href="{% url 'admin:index' %}">
+    <span class="mr-mark" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5H15V3H9v2H6.5c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg>
+    </span>
+    <span class="mr-word">Minna <span>Ride</span><small>ADMIN</small></span>
+  </a>
+</div>
+{% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}
+{% endblock %}
+
+{% block nav-global %}{% endblock %}

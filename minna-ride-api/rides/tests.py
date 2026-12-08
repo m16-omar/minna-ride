@@ -114,6 +114,29 @@ class RideFlowTests(TestCase):
         self.assertContains(r, "Server is running")
         self.assertContains(r, "Drivers online")
 
+    def test_admin_dashboard_and_surge_toggle(self):
+        admin_user = User.objects.get(username="admin")
+        self.client.force_login(admin_user)
+        r = self.client.get("/admin/")
+        self.assertEqual(r.status_code, 200)
+        for text in ("Revenue today", "Revenue, last 14 days", "Top drivers", "Surge pricing", "Manage"):
+            self.assertContains(r, text)
+        self.assertFalse(PricingSettings.current().surge_enabled)
+        r = self.client.post("/admin/surge/toggle/")
+        self.assertRedirects(r, "/admin/")
+        self.assertTrue(PricingSettings.current().surge_enabled)
+
+    def test_surge_toggle_needs_staff_and_post(self):
+        self.assertEqual(self.client.post("/admin/surge/toggle/").status_code, 302)  # to login
+        self.assertFalse(PricingSettings.current().surge_enabled)
+        self.client.force_login(User.objects.get(username="admin"))
+        self.assertEqual(self.client.get("/admin/surge/toggle/").status_code, 405)
+
+    def test_admin_login_page(self):
+        r = self.client.get("/admin/login/")
+        self.assertContains(r, "Welcome back")
+        self.assertContains(r, 'name="csrfmiddlewaretoken"')
+
     def test_seed_is_idempotent(self):
         call_command("seed_demo", verbosity=0)
         self.assertEqual(User.objects.filter(role="driver", driver__is_demo=True).count(), 12)

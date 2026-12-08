@@ -2,15 +2,17 @@ from django.contrib import admin
 from django.urls import path
 
 from accounts import views as accounts
+from rides import admin as rides_admin
 from rides import views as rides
 from wallet import views as wallet
 
 admin.site.site_header = "Minna Ride Admin"
 admin.site.site_title = "Minna Ride Admin"
-admin.site.index_title = "Your City, Your Ride"
+admin.site.index_title = "Dashboard"
 
 urlpatterns = [
     path("", rides.home, name="home"),
+    path("admin/surge/toggle/", admin.site.admin_view(rides_admin.toggle_surge), name="toggle-surge"),
     path("admin/", admin.site.urls),
 
     path("api/auth/otp/request/", accounts.request_otp),

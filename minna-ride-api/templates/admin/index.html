@@ -1,0 +1,307 @@
+{% extends "admin/index.html" %}
+{% load humanize_mr %}
+
+{% block extrastyle %}{{ block.super }}
+<style>
+  .dashboard #content { width: auto; max-width: 1440px; margin: 0 auto; }
+  #content h1 { display: none; }
+  .mr-dash { --gap: 16px; color: var(--body-fg); }
+  .mr-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .mr-hello h2 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.4px; color: var(--body-loud-color); }
+  .mr-hello p { margin: 4px 0 0; color: var(--mr-quiet); font-size: 14px; }
+  .mr-live { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--mr-green-dark); }
+  .mr-live i { width: 8px; height: 8px; border-radius: 50%; background: var(--mr-green); box-shadow: 0 0 0 4px var(--mr-green-soft); }
+  .mr-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .mr-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 12px; font-weight: 700; font-size: 13px;
+    border: 1px solid var(--mr-line); background: var(--mr-card); color: var(--body-fg) !important; text-decoration: none !important; cursor: pointer; font-family: inherit; }
+  .mr-btn:hover { border-color: var(--mr-green); }
+  .mr-btn.primary { background: var(--mr-green); border-color: var(--mr-green); color: #fff !important; }
+  .mr-surge { display: inline-flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; border-radius: 12px; border: 1px solid var(--mr-line); background: var(--mr-card); }
+  .mr-surge b { font-size: 13px; }
+  .mr-surge small { color: var(--mr-quiet); font-size: 12px; }
+  .mr-switch { position: relative; width: 44px; height: 26px; border-radius: 13px; border: 0; background: var(--mr-line); cursor: pointer; padding: 0; transition: background .2s; }
+  .mr-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .2s; }
+  .mr-switch.on { background: #F59E0B; }
+  .mr-switch.on::after { left: 21px; }
+
+  .mr-grid { display: grid; gap: var(--gap); margin-bottom: var(--gap); }
+  .mr-kpis { grid-template-columns: 1.6fr repeat(4, 1fr); }
+  .mr-row2 { grid-template-columns: 2fr 1fr; align-items: start; }
+  .mr-row3 { grid-template-columns: 2fr 1fr; align-items: start; }
+  @media (max-width: 1100px) { .mr-kpis { grid-template-columns: repeat(2, 1fr); } .mr-kpis .mr-hero { grid-column: 1 / -1; } .mr-row2, .mr-row3 { grid-template-columns: 1fr; } }
+
+  .mr-card { background: var(--mr-card); border: 1px solid var(--mr-line); border-radius: 18px; padding: 18px 20px; min-width: 0; }
+  .mr-card h3 { margin: 0; font-size: 15px; font-weight: 800; color: var(--body-loud-color); }
+  .mr-card .sub { margin: 2px 0 14px; color: var(--mr-quiet); font-size: 12.5px; }
+  .mr-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .mr-card-head a { font-size: 12.5px; font-weight: 700; }
+
+  .mr-hero { background: linear-gradient(135deg, #00A651 0%, #007A3D 100%); border: 0; color: #fff; position: relative; overflow: hidden; }
+  .mr-hero::after { content: ""; position: absolute; right: -40px; top: -40px; width: 180px; height: 180px; border-radius: 50%; background: rgba(255,255,255,.08); }
+  .mr-hero .label { font-size: 13px; font-weight: 600; opacity: .9; }
+  .mr-hero .value { font-size: 48px; font-weight: 800; letter-spacing: -1.5px; line-height: 1.1; margin: 6px 0 8px; }
+  .mr-hero .meta { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; font-weight: 600; }
+  .mr-hero .pill { background: rgba(255,255,255,.18); padding: 3px 9px; border-radius: 20px; }
+
+  .mr-stat .label { font-size: 12.5px; color: var(--mr-quiet); font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .mr-stat .icon { width: 28px; height: 28px; border-radius: 8px; background: var(--mr-green-soft); display: grid; place-items: center; margin-bottom: 12px; }
+  .mr-stat .icon svg { width: 16px; height: 16px; fill: var(--mr-green-dark); }
+  .mr-stat .value { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; margin: 2px 0 4px; color: var(--body-loud-color); }
+  .mr-stat .note { font-size: 12px; color: var(--mr-quiet); }
+  .delta { font-weight: 700; font-size: 12px; }
+  .delta.up { color: var(--mr-up); } .delta.down { color: var(--mr-down); }
+  .mr-hero .delta.up, .mr-hero .delta.down { color: #fff; }
+
+  /* Revenue chart */
+  .mr-chart { position: relative; }
+  .mr-chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .mr-chart .grid line { stroke: var(--mr-line); stroke-width: 1; shape-rendering: crispEdges; }
+  .mr-chart .tick, .mr-chart .xlab { fill: var(--mr-quiet); font-size: 10px; font-variant-numeric: tabular-nums; }
+  .mr-chart .col { fill: var(--mr-green); transition: opacity .15s; }
+  .mr-chart .vlab { fill: var(--body-loud-color); font-size: 11.5px; font-weight: 700; }
+  .mr-chart .hit { fill: transparent; cursor: pointer; outline: none; }
+  .mr-chart.hovering .col { opacity: .35; }
+  .mr-chart.hovering .col.active { opacity: 1; }
+  .mr-chart .hit:focus-visible + .col { opacity: 1; }
+  .mr-tip { position: absolute; pointer-events: none; background: var(--mr-ink); color: var(--mr-card); padding: 8px 10px; border-radius: 10px; font-size: 12px;
+    white-space: nowrap; transform: translate(-50%, calc(-100% - 10px)); opacity: 0; transition: opacity .12s; box-shadow: 0 6px 18px rgba(0,0,0,.18); z-index: 5; }
+  .mr-tip b { display: block; font-size: 14px; }
+  .mr-tip.show { opacity: 1; }
+  .mr-summary { display: flex; gap: 24px; margin-bottom: 8px; }
+  .mr-summary div { font-size: 12px; color: var(--mr-quiet); font-weight: 600; }
+  .mr-summary b { display: block; font-size: 18px; color: var(--body-loud-color); }
+  details.mr-table { margin-top: 10px; font-size: 12.5px; }
+  details.mr-table summary { cursor: pointer; color: var(--link-fg); font-weight: 700; }
+  details.mr-table table { width: 100%; margin-top: 8px; }
+  details.mr-table td, details.mr-table th { font-variant-numeric: tabular-nums; }
+
+  /* Horizontal bars */
+  .mr-hbars { display: grid; gap: 12px; }
+  .mr-hbar { display: grid; grid-template-columns: 78px 1fr 36px; align-items: center; gap: 10px; font-size: 13px; }
+  .mr-hbar .name { font-weight: 600; }
+  .mr-hbar .track { display: block; height: 12px; }
+  .mr-hbar .fill { height: 12px; background: var(--mr-green); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .mr-hbar .fill.zero { background: transparent; }
+  .mr-hbar .num { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .mr-split { border-top: 1px solid var(--mr-line); margin: 18px 0 14px; }
+
+  /* Tables */
+  .mr-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .mr-tbl th { text-align: left; font-size: 11.5px; font-weight: 700; color: var(--mr-quiet); background: transparent; padding: 0 8px 8px; border-bottom: 1px solid var(--mr-line); text-transform: none; }
+  .mr-tbl td { padding: 10px 8px; border-bottom: 1px solid var(--hairline-color); vertical-align: middle; }
+  .mr-tbl tr:last-child td { border-bottom: 0; }
+  .mr-tbl .route { font-weight: 600; color: var(--body-loud-color); }
+  .mr-tbl .muted { color: var(--mr-quiet); font-size: 12px; }
+  .mr-tbl .amt { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+  .badge.completed { background: var(--darkened-bg); color: var(--mr-quiet); border: 1px solid var(--mr-line); }
+  .badge.active { background: var(--mr-green-soft); color: var(--mr-green-dark); }
+  .badge.cancelled { background: rgba(198,40,40,.1); color: var(--mr-down); }
+  .mr-driver { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--hairline-color); }
+  .mr-driver:last-child { border-bottom: 0; }
+  .mr-av { width: 34px; height: 34px; border-radius: 50%; background: var(--mr-green-soft); color: var(--mr-green-dark); display: grid; place-items: center; font-weight: 800; font-size: 12px; flex: none; overflow: hidden; }
+  .mr-av img { width: 100%; height: 100%; object-fit: cover; }
+  .mr-driver .who { flex: 1; min-width: 0; }
+  .mr-driver .who b { display: block; font-size: 13px; }
+  .mr-driver .who span { font-size: 12px; color: var(--mr-quiet); }
+  .mr-driver .trips { text-align: right; font-size: 12px; color: var(--mr-quiet); }
+  .mr-driver .trips b { display: block; font-size: 14px; color: var(--body-loud-color); }
+  .online-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--mr-green); margin-right: 4px; }
+
+  /* Manage section (Django app list) */
+  .mr-manage h3 { margin: 8px 0 12px; font-size: 15px; font-weight: 800; }
+  .mr-manage #content-main { float: none; width: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--gap); }
+  .mr-manage .app-list .module, .mr-manage .module { margin: 0; }
+  .mr-manage table { width: 100%; }
+  .colM { width: auto; }
+</style>
+{% endblock %}
+
+{% block coltype %}colM{% endblock %}
+{% block sidebar %}{% endblock %}
+
+{% block content %}
+{% with d=dash %}
+<div class="mr-dash">
+  <div class="mr-top">
+    <div class="mr-hello">
+      <h2>{{ greeting }}, {{ user.get_short_name|default:user.get_username }} 👋</h2>
+      <p><span class="mr-live"><i></i> Live</span> &nbsp;·&nbsp; {{ d.generated|date:"l, j F Y · g:i A" }} &nbsp;·&nbsp; Minna, Niger State</p>
+    </div>
+    <div class="mr-actions">
+      <form method="post" action="{% url 'toggle-surge' %}" class="mr-surge">{% csrf_token %}
+        <div><b>Surge pricing</b><br><small>{% if d.pricing.surge_enabled %}On · {{ d.pricing.surge_multiplier }}x fares{% else %}Off · normal fares{% endif %}</small></div>
+        <button type="submit" class="mr-switch {% if d.pricing.surge_enabled %}on{% endif %}" role="switch"
+          aria-checked="{% if d.pricing.surge_enabled %}true{% else %}false{% endif %}" aria-label="Toggle surge pricing"
+          title="Turn surge {% if d.pricing.surge_enabled %}off{% else %}on{% endif %}"></button>
+      </form>
+      <a class="mr-btn" href="{% url 'admin:rides_pricingsettings_change' d.pricing.pk %}">₦ Edit fares</a>
+      <a class="mr-btn primary" href="{% url 'admin:rides_ride_changelist' %}">View all rides</a>
+    </div>
+  </div>
+
+  <div class="mr-grid mr-kpis">
+    <div class="mr-card mr-hero">
+      <div class="label">Revenue today</div>
+      <div class="value">₦{{ d.revenue_today|naira }}</div>
+      <div class="meta">
+        {% if d.revenue_delta is not None %}
+          <span class="pill delta {% if d.revenue_delta >= 0 %}up{% else %}down{% endif %}">{% if d.revenue_delta >= 0 %}▲ +{% else %}▼ {% endif %}{{ d.revenue_delta }}% vs yesterday</span>
+        {% else %}<span class="pill">No rides yesterday to compare</span>{% endif %}
+        <span>Commission ₦{{ d.commission_today|naira }}</span>
+      </div>
+    </div>
+    <div class="mr-card mr-stat">
+      <div class="icon"><svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></div>
+      <div class="label">Completed rides today</div>
+      <div class="value">{{ d.rides_today }}</div>
+      <div class="note">{% if d.rides_delta is not None %}<span class="delta {% if d.rides_delta >= 0 %}up{% else %}down{% endif %}">{% if d.rides_delta >= 0 %}▲ +{% else %}▼ {% endif %}{{ d.rides_delta }}%</span> vs yesterday{% else %}{{ d.requests_today }} requested · {{ d.cancelled_today }} cancelled{% endif %}</div>
+    </div>
+    <div class="mr-card mr-stat">
+      <div class="icon"><svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg></div>
+      <div class="label">Rides in progress</div>
+      <div class="value">{{ d.active_now }}</div>
+      <div class="note">{{ d.searching_now }} waiting for a driver</div>
+    </div>
+    <div class="mr-card mr-stat">
+      <div class="icon"><svg viewBox="0 0 24 24"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm11 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM5 11l1.5-4.5h11L19 11H5z"/></svg></div>
+      <div class="label">Drivers online</div>
+      <div class="value">{{ d.drivers_online }}<span style="font-size:16px;color:var(--mr-quiet);font-weight:700"> / {{ d.drivers_total }}</span></div>
+      <div class="note">{{ d.riders_total }} registered riders</div>
+    </div>
+    <div class="mr-card mr-stat">
+      <div class="icon"><svg viewBox="0 0 24 24"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg></div>
+      <div class="label">Average rating</div>
+      <div class="value">{% if d.avg_rating %}{{ d.avg_rating }}{% else %}–{% endif %}</div>
+      <div class="note">From riders' trip ratings</div>
+    </div>
+  </div>
+
+  <div class="mr-grid mr-row2">
+    <div class="mr-card">
+      <div class="mr-card-head">
+        <div><h3>Revenue, last 14 days</h3><p class="sub">Completed rides, fare plus tips, in Naira</p></div>
+        <div class="mr-summary">
+          <div>14-day revenue<b>₦{{ d.revenue_14d|naira }}</b></div>
+          <div>Rides<b>{{ d.rides_14d }}</b></div>
+        </div>
+      </div>
+      <div class="mr-chart" id="mr-rev">
+        <svg viewBox="0 0 {{ d.plot_w }} {{ d.plot_h|add:26 }}" role="img" aria-label="Column chart of daily revenue for the last 14 days">
+          <g class="grid">
+            {% for t in d.ticks %}<line x1="48" x2="{{ d.plot_w }}" y1="{{ t.y }}" y2="{{ t.y }}"/><text class="tick" x="40" y="{{ t.y }}" dy="4" text-anchor="end">{{ t.value }}</text>{% endfor %}
+          </g>
+          {% for day in d.days %}
+            <rect class="hit" x="{{ day.band_x }}" y="0" width="{{ d.band }}" height="{{ d.plot_h }}" tabindex="0"
+              data-i="{{ forloop.counter0 }}" data-date="{{ day.date|date:'D j M' }}" data-rev="₦{{ day.revenue|naira }}" data-rides="{{ day.rides }}"
+              data-x="{{ day.cx }}" data-y="{{ day.y }}" aria-label="{{ day.date|date:'D j M' }}: ₦{{ day.revenue|naira }}, {{ day.rides }} rides"/>
+            {% if day.path %}<path class="col" data-i="{{ forloop.counter0 }}" d="{{ day.path }}"/>{% endif %}
+            {% if day.show_label %}<text class="vlab" x="{{ day.cx }}" y="{{ day.y }}" dy="-6" text-anchor="middle">{{ day.label }}</text>{% endif %}
+            <text class="xlab" x="{{ day.cx }}" y="{{ d.plot_h|add:18 }}" text-anchor="middle">{% if day.is_today %}Today{% else %}{{ day.date|date:"j/n" }}{% endif %}</text>
+          {% endfor %}
+        </svg>
+        <div class="mr-tip" id="mr-tip"></div>
+      </div>
+      <details class="mr-table"><summary>View as table</summary>
+        <table class="mr-tbl"><thead><tr><th>Day</th><th>Rides</th><th style="text-align:right">Revenue</th></tr></thead><tbody>
+          {% for day in d.days %}<tr><td>{{ day.date|date:"D j M" }}</td><td>{{ day.rides }}</td><td class="amt">₦{{ day.revenue|naira }}</td></tr>{% endfor %}
+        </tbody></table>
+      </details>
+    </div>
+
+    <div class="mr-card">
+      <h3>Ride mix, last 30 days</h3>
+      <p class="sub">Completed rides by vehicle type</p>
+      <div class="mr-hbars">
+        {% for v in d.by_vehicle %}
+        <div class="mr-hbar" title="{{ v.name }}: {{ v.count }} rides">
+          <span class="name">{{ v.name }}</span>
+          <span class="track"><div class="fill {% if not v.count %}zero{% endif %}" style="width: {{ v.pct }}%"></div></span>
+          <span class="num">{{ v.count }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="mr-split"></div>
+      <h3>Payment methods</h3>
+      <p class="sub">How riders paid, last 30 days</p>
+      <div class="mr-hbars">
+        {% for p in d.by_payment %}
+        <div class="mr-hbar" title="{{ p.name }}: {{ p.count }} rides">
+          <span class="name">{{ p.name }}</span>
+          <span class="track"><div class="fill {% if not p.count %}zero{% endif %}" style="width: {{ p.pct }}%"></div></span>
+          <span class="num">{{ p.count }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="mr-grid mr-row3">
+    <div class="mr-card">
+      <div class="mr-card-head"><div><h3>Recent rides</h3><p class="sub">The latest bookings across Minna</p></div><a href="{% url 'admin:rides_ride_changelist' %}">See all →</a></div>
+      <div style="overflow-x:auto">
+      <table class="mr-tbl">
+        <thead><tr><th>Ride</th><th>Rider</th><th>Driver</th><th>Status</th><th style="text-align:right">Fare</th></tr></thead>
+        <tbody>
+        {% for r in d.recent %}
+          <tr>
+            <td><a class="route" href="{% url 'admin:rides_ride_change' r.pk %}">{{ r.pickup_name }} → {{ r.dropoff_name }}</a><br><span class="muted">#{{ r.pk }} · {{ r.vehicle_type.name }} · {{ r.created_at|timesince }} ago</span></td>
+            <td>{{ r.rider.display_name }}</td>
+            <td>{% if r.driver %}{{ r.driver.user.display_name }}<br><span class="muted">{{ r.driver.plate_number }}</span>{% else %}<span class="muted">–</span>{% endif %}</td>
+            <td><span class="badge {% if r.status == 'completed' %}completed{% elif r.status == 'cancelled' %}cancelled{% else %}active{% endif %}">{{ r.get_status_display }}</span></td>
+            <td class="amt">₦{{ r.total_paid|naira }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="muted">No rides yet. Book one from the app.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <div class="mr-card">
+      <div class="mr-card-head"><div><h3>Top drivers</h3><p class="sub">Most completed trips on Minna Ride</p></div><a href="{% url 'admin:accounts_driverprofile_changelist' %}">All drivers →</a></div>
+      {% for drv in d.top_drivers %}
+        <div class="mr-driver">
+          <div class="mr-av">{% if drv.user.photo_url %}<img src="{{ drv.user.photo_url }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}{{ drv.user.first_name|first }}{{ drv.user.last_name|first }}</div>
+          <div class="who"><b>{% if drv.is_online %}<span class="online-dot" title="Online"></span>{% endif %}{{ drv.user.display_name }}</b><span>{{ drv.vehicle_type.name }} · {{ drv.car_model }} · ★ {{ drv.rating }}</span></div>
+          <div class="trips"><b>{{ drv.done }}</b>trips</div>
+        </div>
+      {% empty %}<p class="muted">No drivers yet.</p>{% endfor %}
+      <div class="mr-split"></div>
+      <h3>Fares now</h3>
+      <p class="sub" style="margin-bottom:8px">Base ₦{{ d.pricing.base_fare|naira }} · Keke ₦{{ d.pricing.keke_per_km|naira }}/km · Car ₦{{ d.pricing.car_per_km|naira }}/km · Minimum ₦{{ d.pricing.minimum_fare|naira }} · Commission {{ d.pricing.driver_commission_percent|floatformat:0 }}%</p>
+    </div>
+  </div>
+
+  <div class="mr-manage">
+    <h3>Manage</h3>
+    <div id="content-main">{% include "admin/app_list.html" with app_list=app_list show_changelinks=True %}</div>
+  </div>
+</div>
+{% endwith %}
+
+<script>
+(function () {
+  var chart = document.getElementById('mr-rev'), tip = document.getElementById('mr-tip');
+  if (!chart) return;
+  var svg = chart.querySelector('svg');
+  function show(hit) {
+    var i = hit.dataset.i, vb = svg.viewBox.baseVal, r = svg.getBoundingClientRect(), s = r.width / vb.width;
+    chart.classList.add('hovering');
+    chart.querySelectorAll('.col').forEach(function (c) { c.classList.toggle('active', c.dataset.i === i); });
+    tip.innerHTML = '<span>' + hit.dataset.date + '</span><b>' + hit.dataset.rev + '</b>' + hit.dataset.rides + ' rides';
+    tip.style.left = (parseFloat(hit.dataset.x) * s) + 'px';
+    tip.style.top = (parseFloat(hit.dataset.y) * s) + 'px';
+    tip.classList.add('show');
+  }
+  function hide() { chart.classList.remove('hovering'); tip.classList.remove('show'); }
+  chart.querySelectorAll('.hit').forEach(function (h) {
+    h.addEventListener('mouseenter', function () { show(h); });
+    h.addEventListener('focus', function () { show(h); });
+    h.addEventListener('blur', hide);
+  });
+  svg.addEventListener('mouseleave', hide);
+})();
+</script>
+{% endblock %}

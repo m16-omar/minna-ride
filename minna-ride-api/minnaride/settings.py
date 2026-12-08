@@ -46,7 +46,7 @@ ROOT_URLCONF = "minnaride.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [BASE_DIR / "templates"],  # admin theme + dashboard overrides
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
