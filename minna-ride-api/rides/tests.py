@@ -119,12 +119,31 @@ class RideFlowTests(TestCase):
         self.client.force_login(admin_user)
         r = self.client.get("/admin/")
         self.assertEqual(r.status_code, 200)
-        for text in ("Revenue today", "Revenue, last 14 days", "Top drivers", "Surge pricing", "Manage"):
+        for text in ("Revenue today", "Performance", "Live operations", "Minna live map", "Top drivers",
+                     "Surge pricing", "Operations console", "Fares &amp; surge"):
             self.assertContains(r, text)
         self.assertFalse(PricingSettings.current().surge_enabled)
         r = self.client.post("/admin/surge/toggle/")
         self.assertRedirects(r, "/admin/")
         self.assertTrue(PricingSettings.current().surge_enabled)
+        # From the sidebar on another page it returns there; off-site "next" is ignored.
+        r = self.client.post("/admin/surge/toggle/", {"next": "/admin/rides/ride/"})
+        self.assertRedirects(r, "/admin/rides/ride/")
+        r = self.client.post("/admin/surge/toggle/", {"next": "https://evil.example/"})
+        self.assertRedirects(r, "/admin/")
+
+    def test_admin_live_data_and_shell(self):
+        self.assertEqual(self.client.get("/admin/dashboard/live/").status_code, 302)  # staff only
+        self.client.force_login(User.objects.get(username="admin"))
+        data = self.client.get("/admin/dashboard/live/").json()
+        self.assertEqual(set(data), {"drivers", "rides", "by_status", "online", "busy", "updated"})
+        self.assertEqual(len(data["by_status"]), 4)
+        r = self.client.get("/admin/rides/ride/?status__in=searching,accepted,arrived,in_progress")
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'aria-current="page"')
+        for page in ("/admin/accounts/driverprofile/", "/admin/accounts/user/?role__exact=rider",
+                     "/admin/wallet/transaction/", "/admin/rides/pricingsettings/1/change/"):
+            self.assertEqual(self.client.get(page).status_code, 200, page)
 
     def test_surge_toggle_needs_staff_and_post(self):
         self.assertEqual(self.client.post("/admin/surge/toggle/").status_code, 302)  # to login

@@ -1,83 +1,328 @@
 {% extends "admin/base.html" %}
-{% comment %}Minna Ride admin theme: brand colours for light and dark mode, applied to every admin page.{% endcomment %}
+{% load static %}
+{% comment %}
+  Minna Ride admin shell: fixed sidebar + sticky top bar around every admin page.
+  Sidebar links, badges and surge state come from rides.admin_shell (context processor).
+{% endcomment %}
 
 {% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | Minna Ride Admin{% endblock %}
 
 {% block extrastyle %}{{ block.super }}
 <style>
+  /* ---------- Tokens ---------- */
   html[data-theme="light"], :root {
-    --mr-green: #00A651; --mr-green-dark: #007A3D; --mr-green-soft: #E6F6EE; --mr-ink: #111111;
-    --mr-card: #ffffff; --mr-page: #F4F5F7; --mr-line: #E5E7EB; --mr-quiet: #6B7280; --mr-up: #007A3D; --mr-down: #C62828;
+    --mr-green: #00A651; --mr-green-ink: #007A3D; --mr-green-soft: #E7F6EE; --mr-green-line: #BFE6D0;
+    --mr-page: #F5F6F8; --mr-card: #FFFFFF; --mr-sunk: #F9FAFB; --mr-line: #E6E8EC; --mr-line-soft: #EFF1F4;
+    --mr-ink: #0F1115; --mr-text: #2B2F36; --mr-quiet: #6B7280; --mr-faint: #9CA3AF;
+    --mr-up: #007A3D; --mr-down: #C62828; --mr-warn: #B45309; --mr-warn-soft: #FEF3C7;
+    --mr-shadow: 0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06);
+    --mr-side: #0B1310; --mr-side-2: #111C17; --mr-side-text: #A3B1AA; --mr-side-line: #1C2924;
     --primary: #00A651; --secondary: #007A3D; --accent: #ffffff; --primary-fg: #fff;
-    --body-fg: #1F2328; --body-bg: #F4F5F7; --body-quiet-color: #6B7280; --body-loud-color: #111;
-    --header-color: #fff; --header-branding-color: #fff; --header-bg: #111111; --header-link-color: #fff;
-    --breadcrumbs-fg: #6B7280; --breadcrumbs-link-fg: #007A3D; --breadcrumbs-bg: #ffffff;
+    --body-fg: #2B2F36; --body-bg: #F5F6F8; --body-quiet-color: #6B7280; --body-loud-color: #0F1115;
+    --header-color: #fff; --header-branding-color: #fff; --header-bg: #0B1310; --header-link-color: #fff;
+    --breadcrumbs-fg: #6B7280; --breadcrumbs-link-fg: #007A3D; --breadcrumbs-bg: transparent;
     --link-fg: #007A3D; --link-hover-color: #00A651; --link-selected-fg: #00A651;
-    --hairline-color: #EEF0F2; --border-color: #E5E7EB;
-    --message-success-bg: #E6F6EE; --darkened-bg: #F9FAFB; --selected-bg: #E6F6EE; --selected-row: #F0FAF4;
-    --button-bg: #00A651; --button-hover-bg: #007A3D; --default-button-bg: #111111; --default-button-hover-bg: #000;
-    --object-tools-bg: #111111; --object-tools-hover-bg: #00A651;
-    --font-family-primary: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --hairline-color: #EFF1F4; --border-color: #E6E8EC;
+    --message-success-bg: #E7F6EE; --message-warning-bg: #FEF3C7; --message-error-bg: #FDECEC;
+    --darkened-bg: #F9FAFB; --selected-bg: #E7F6EE; --selected-row: #F0FAF4;
+    --button-fg: #fff; --button-bg: #00A651; --button-hover-bg: #007A3D;
+    --default-button-bg: #0F1115; --default-button-hover-bg: #000;
+    --close-button-bg: #6B7280; --close-button-hover-bg: #374151;
+    --delete-button-bg: #C62828; --delete-button-hover-bg: #A61B1B;
+    --object-tools-fg: #fff; --object-tools-bg: #0F1115; --object-tools-hover-bg: #00A651;
+    --font-family-primary: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --mr-green: #1FB46B; --mr-green-dark: #1FB46B; --mr-green-soft: #12301F; --mr-ink: #F3F4F6;
-      --mr-card: #1A1C1F; --mr-page: #111214; --mr-line: #2A2D31; --mr-quiet: #9CA3AF; --mr-up: #4ADE80; --mr-down: #F87171;
-      --primary: #1FB46B; --secondary: #1FB46B; --body-fg: #E5E7EB; --body-bg: #111214; --body-quiet-color: #9CA3AF; --body-loud-color: #fff;
-      --header-bg: #0A0A0B; --breadcrumbs-bg: #1A1C1F; --breadcrumbs-fg: #9CA3AF; --breadcrumbs-link-fg: #4ADE80;
-      --link-fg: #4ADE80; --link-hover-color: #86EFAC; --hairline-color: #24272B; --border-color: #2A2D31;
-      --darkened-bg: #16181B; --selected-bg: #12301F; --selected-row: #12301F; --message-success-bg: #12301F;
-      --button-bg: #1FB46B; --button-hover-bg: #16A05E; --default-button-bg: #2A2D31; --object-tools-bg: #2A2D31;
+      --mr-green: #1FB46B; --mr-green-ink: #4ADE80; --mr-green-soft: #11291C; --mr-green-line: #1E4A33;
+      --mr-page: #0D0F11; --mr-card: #15181B; --mr-sunk: #111316; --mr-line: #23272C; --mr-line-soft: #1C2024;
+      --mr-ink: #F5F6F7; --mr-text: #D6D9DE; --mr-quiet: #9AA1AB; --mr-faint: #6B727C;
+      --mr-up: #4ADE80; --mr-down: #F87171; --mr-warn: #FBBF24; --mr-warn-soft: #2D2410;
+      --mr-shadow: 0 1px 2px rgba(0,0,0,.3);
+      --mr-side: #090B0A; --mr-side-2: #101413; --mr-side-text: #8E9A94; --mr-side-line: #171D1A;
+      --primary: #1FB46B; --secondary: #1FB46B; --body-fg: #D6D9DE; --body-bg: #0D0F11; --body-quiet-color: #9AA1AB; --body-loud-color: #F5F6F7;
+      --breadcrumbs-fg: #9AA1AB; --breadcrumbs-link-fg: #4ADE80;
+      --link-fg: #4ADE80; --link-hover-color: #86EFAC; --hairline-color: #1C2024; --border-color: #23272C;
+      --darkened-bg: #111316; --selected-bg: #11291C; --selected-row: #11291C;
+      --message-success-bg: #11291C; --message-warning-bg: #2D2410; --message-error-bg: #2C1414;
+      --button-bg: #1FB46B; --button-hover-bg: #16A05E; --default-button-bg: #2A2F35; --default-button-hover-bg: #343A41;
+      --object-tools-bg: #2A2F35;
       color-scheme: dark;
     }
   }
   html[data-theme="dark"] {
-    --mr-green: #1FB46B; --mr-green-dark: #1FB46B; --mr-green-soft: #12301F; --mr-ink: #F3F4F6;
-    --mr-card: #1A1C1F; --mr-page: #111214; --mr-line: #2A2D31; --mr-quiet: #9CA3AF; --mr-up: #4ADE80; --mr-down: #F87171;
-    --primary: #1FB46B; --secondary: #1FB46B; --body-fg: #E5E7EB; --body-bg: #111214; --body-quiet-color: #9CA3AF; --body-loud-color: #fff;
-    --header-bg: #0A0A0B; --breadcrumbs-bg: #1A1C1F; --breadcrumbs-fg: #9CA3AF; --breadcrumbs-link-fg: #4ADE80;
-    --link-fg: #4ADE80; --link-hover-color: #86EFAC; --hairline-color: #24272B; --border-color: #2A2D31;
-    --darkened-bg: #16181B; --selected-bg: #12301F; --selected-row: #12301F; --message-success-bg: #12301F;
-    --button-bg: #1FB46B; --button-hover-bg: #16A05E; --default-button-bg: #2A2D31; --object-tools-bg: #2A2D31;
+    --mr-green: #1FB46B; --mr-green-ink: #4ADE80; --mr-green-soft: #11291C; --mr-green-line: #1E4A33;
+    --mr-page: #0D0F11; --mr-card: #15181B; --mr-sunk: #111316; --mr-line: #23272C; --mr-line-soft: #1C2024;
+    --mr-ink: #F5F6F7; --mr-text: #D6D9DE; --mr-quiet: #9AA1AB; --mr-faint: #6B727C;
+    --mr-up: #4ADE80; --mr-down: #F87171; --mr-warn: #FBBF24; --mr-warn-soft: #2D2410;
+    --mr-shadow: 0 1px 2px rgba(0,0,0,.3);
+    --mr-side: #090B0A; --mr-side-2: #101413; --mr-side-text: #8E9A94; --mr-side-line: #171D1A;
+    --primary: #1FB46B; --secondary: #1FB46B; --body-fg: #D6D9DE; --body-bg: #0D0F11; --body-quiet-color: #9AA1AB; --body-loud-color: #F5F6F7;
+    --breadcrumbs-fg: #9AA1AB; --breadcrumbs-link-fg: #4ADE80;
+    --link-fg: #4ADE80; --link-hover-color: #86EFAC; --hairline-color: #1C2024; --border-color: #23272C;
+    --darkened-bg: #111316; --selected-bg: #11291C; --selected-row: #11291C;
+    --message-success-bg: #11291C; --message-warning-bg: #2D2410; --message-error-bg: #2C1414;
+    --button-bg: #1FB46B; --button-hover-bg: #16A05E; --default-button-bg: #2A2F35; --default-button-hover-bg: #343A41;
+    --object-tools-bg: #2A2F35;
     color-scheme: dark;
   }
 
-  body { background: var(--mr-page); }
-  #header { padding: 14px 32px; align-items: center; }
-  #branding h1, #site-name { margin: 0; }
-  #site-name a { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 19px; letter-spacing: -0.2px; }
-  #site-name a:hover { text-decoration: none; }
-  .mr-mark { width: 34px; height: 34px; border-radius: 10px; background: var(--mr-green); display: grid; place-items: center; flex: none; }
-  .mr-word span { color: var(--mr-green); }
-  .mr-word small { display: block; font-size: 11px; font-weight: 600; color: #9CA3AF; letter-spacing: .3px; margin-top: 1px; }
-  #user-tools { font-size: 13px; }
-  div.breadcrumbs { border-bottom: 1px solid var(--mr-line); padding: 12px 32px; }
-  #content { padding: 24px 32px; }
-  .module, .inline-group { border-radius: 14px; overflow: hidden; background: var(--mr-card); border: 1px solid var(--mr-line); }
-  .module h2, .module caption, .inline-group h2 { background: var(--mr-card); color: var(--body-fg); font-weight: 700; font-size: 13px;
-    letter-spacing: .2px; text-transform: none; padding: 12px 14px; border-bottom: 1px solid var(--mr-line); }
-  .module caption a.section, .module h2 a { color: var(--body-fg); }
-  #changelist .actions, #changelist-filter, .paginator { border-radius: 10px; }
+  /* ---------- Shell layout ---------- */
+  html, body { background: var(--mr-page); }
+  body { color: var(--mr-text); font-size: 14px; -webkit-font-smoothing: antialiased; }
+  #container { min-width: 0; width: auto; box-sizing: border-box; padding-left: 264px; display: block; min-height: 100vh; }
+  .main { display: block; }
+  #content-start { min-width: 0; }
+  #content { padding: 28px 32px 48px; max-width: 1600px; margin: 0 auto; box-sizing: border-box; }
+  .dashboard #content { width: auto; max-width: 1600px; }  /* Django's dashboard.css pins this to 600px */
+  #footer { display: none; }
+  .mr-ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Sidebar */
+  .mr-side { position: fixed; inset: 0 auto 0 0; width: 264px; z-index: 40; background: var(--mr-side); color: var(--mr-side-text);
+    display: flex; flex-direction: column; border-right: 1px solid var(--mr-side-line); }
+  .mr-brand { display: flex; align-items: center; gap: 12px; padding: 20px 22px 18px; color: #fff !important; text-decoration: none !important; }
+  .mr-mark { width: 36px; height: 36px; border-radius: 11px; background: var(--mr-green); display: grid; place-items: center; flex: none;
+    box-shadow: 0 6px 16px rgba(0,166,81,.35); }
+  .mr-brand b { display: block; font-size: 17px; font-weight: 800; letter-spacing: -.2px; color: #fff; }
+  .mr-brand b span { color: #34D27F; }
+  .mr-brand small { display: block; font-size: 11.5px; color: var(--mr-side-text); font-weight: 600; margin-top: 1px; }
+  .mr-nav { flex: 1; overflow-y: auto; padding: 6px 12px 12px; }
+  .mr-nav h6 { margin: 18px 10px 6px; font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: #5E6B65; }
+  .mr-nav a { position: relative; display: flex; align-items: center; gap: 11px; padding: 9px 10px; margin: 1px 0; border-radius: 10px;
+    color: var(--mr-side-text) !important; font-weight: 600; font-size: 13.5px; text-decoration: none !important; transition: background .12s, color .12s; }
+  .mr-nav a:hover { background: var(--mr-side-2); color: #fff !important; }
+  .mr-nav a.on { background: rgba(31,180,107,.14); color: #fff !important; }
+  .mr-nav a.on::before { content: ""; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: #34D27F; }
+  .mr-nav a.on .mr-ico { color: #34D27F; }
+  .mr-badge { margin-left: auto; min-width: 20px; padding: 1px 7px; border-radius: 20px; font-size: 11.5px; font-weight: 700; text-align: center;
+    background: var(--mr-side-2); color: #D1D9D5; box-sizing: border-box; }
+  .mr-badge.active { background: #1FB46B; color: #04140B; }
+  .mr-badge.searching { background: #FBB315; color: #2A1A00; }
+  .mr-side-foot { padding: 12px; border-top: 1px solid var(--mr-side-line); display: grid; gap: 10px; }
+  .mr-surge-card { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--mr-side-2); }
+  .mr-surge-card .txt { flex: 1; min-width: 0; }
+  .mr-surge-card b { display: block; color: #fff; font-size: 13px; }
+  .mr-surge-card small { display: block; font-size: 11.5px; color: var(--mr-side-text); }
+  .mr-switch { position: relative; width: 40px; height: 23px; border-radius: 20px; border: 0; padding: 0; cursor: pointer; background: #2C3833; flex: none; transition: background .15s; }
+  .mr-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 17px; height: 17px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+  .mr-switch[aria-checked="true"] { background: #F59E0B; }
+  .mr-switch[aria-checked="true"]::after { transform: translateX(17px); }
+  .mr-switch:focus-visible { outline: 2px solid #34D27F; outline-offset: 2px; }
+
+  /* Top bar */
+  .mr-top { position: sticky; top: 0; z-index: 30; height: 64px; display: flex; align-items: center; gap: 16px; padding: 0 32px;
+    background: color-mix(in srgb, var(--mr-page) 82%, transparent); backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px);
+    border-bottom: 1px solid var(--mr-line); }
+  .mr-burger { display: none; width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--mr-line); background: var(--mr-card); color: var(--mr-ink); cursor: pointer; align-items: center; justify-content: center; }
+  .mr-top .breadcrumbs { background: none; border: 0; padding: 0; margin: 0; font-size: 13px; color: var(--mr-quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .mr-top .breadcrumbs a { color: var(--mr-quiet); font-weight: 600; }
+  .mr-top .breadcrumbs a:hover { color: var(--mr-ink); text-decoration: none; }
+  .mr-grow { flex: 1; }
+  .mr-search { position: relative; width: min(360px, 34vw); }
+  .mr-search .mr-ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--mr-faint); width: 16px; height: 16px; }
+  .mr-search input { width: 100%; box-sizing: border-box; height: 38px; padding: 0 12px 0 36px !important; border-radius: 10px; border: 1px solid var(--mr-line);
+    background: var(--mr-card); color: var(--mr-ink); font: inherit; font-size: 13.5px; }
+  .mr-search input:focus { outline: none; border-color: var(--mr-green); box-shadow: 0 0 0 3px var(--mr-green-soft); }
+  .mr-livepill { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px; border-radius: 20px; font-size: 12.5px; font-weight: 700;
+    color: var(--mr-green-ink); background: var(--mr-green-soft); border: 1px solid var(--mr-green-line); white-space: nowrap; text-decoration: none !important; }
+  .mr-livepill i { width: 7px; height: 7px; border-radius: 50%; background: var(--mr-green); animation: mr-pulse 1.8s infinite; }
+  @keyframes mr-pulse { 0% { box-shadow: 0 0 0 0 rgba(31,180,107,.6); } 70% { box-shadow: 0 0 0 7px rgba(31,180,107,0); } 100% { box-shadow: 0 0 0 0 rgba(31,180,107,0); } }
+  .mr-top .theme-toggle { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--mr-line); background: var(--mr-card); display: grid; place-items: center; margin: 0; padding: 0; cursor: pointer; }
+  .mr-top .theme-toggle svg { width: 16px; height: 16px; fill: var(--mr-quiet); }
+  .mr-user { position: relative; }
+  .mr-user summary { list-style: none; display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 4px 8px 4px 4px; border-radius: 12px; border: 1px solid transparent; }
+  .mr-user summary::-webkit-details-marker { display: none; }
+  .mr-user summary:hover, .mr-user[open] summary { background: var(--mr-card); border-color: var(--mr-line); }
+  .mr-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--mr-green); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 13px; flex: none; }
+  .mr-user .who b { display: block; font-size: 13px; color: var(--mr-ink); line-height: 1.2; }
+  .mr-user .who small { display: block; font-size: 11.5px; color: var(--mr-quiet); }
+  .mr-menu { position: absolute; right: 0; top: calc(100% + 8px); width: 220px; padding: 6px; border-radius: 14px; background: var(--mr-card); border: 1px solid var(--mr-line);
+    box-shadow: 0 12px 32px rgba(16,24,40,.14); }
+  .mr-menu a, .mr-menu button { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 9px; border: 0; background: none;
+    color: var(--mr-text) !important; font: inherit; font-size: 13.5px; font-weight: 600; text-decoration: none !important; cursor: pointer; text-align: left; }
+  .mr-menu a:hover, .mr-menu button:hover { background: var(--mr-sunk); }
+  .mr-menu hr { border: 0; border-top: 1px solid var(--mr-line); margin: 6px 0; }
+  .mr-menu form { margin: 0; }
+  .mr-menu .danger { color: var(--mr-down) !important; }
+
+  /* ---------- Page chrome & Django pages ---------- */
+  #content h1 { font-size: 24px; font-weight: 800; letter-spacing: -.4px; color: var(--mr-ink); margin: 0 0 4px; }
+  #content > h2 { font-size: 14px; color: var(--mr-quiet); font-weight: 500; margin: 0 0 16px; }
+  ul.messagelist { padding: 16px 32px 0; margin: 0 auto; max-width: 1600px; box-sizing: border-box; }
+  ul.messagelist li { border-radius: 12px; margin: 0 0 8px; font-weight: 600; font-size: 13.5px; border: 1px solid var(--mr-line); color: var(--mr-ink); }
+  .module, .inline-group, #changelist .results, fieldset.module { border-radius: 14px; overflow: hidden; background: var(--mr-card); border: 1px solid var(--mr-line); box-shadow: var(--mr-shadow); }
+  .module h2, .module caption, .inline-group h2, fieldset.module h2 { background: var(--mr-card); color: var(--mr-ink); font-weight: 700; font-size: 13.5px;
+    letter-spacing: 0; text-transform: none; padding: 14px 16px; border-bottom: 1px solid var(--mr-line); }
+  .module caption a.section, .module h2 a { color: var(--mr-ink); }
+  thead th, tfoot td, #changelist table thead th { background: var(--mr-sunk); color: var(--mr-quiet); font-size: 11.5px; font-weight: 700; letter-spacing: .4px;
+    text-transform: uppercase; border-bottom: 1px solid var(--mr-line); }
+  #changelist table thead th a { color: var(--mr-quiet); }
+  td, th { border-bottom-color: var(--mr-line-soft); }
+  #result_list td, #result_list th { padding: 11px 12px; vertical-align: middle; font-size: 13.5px; }
+  #result_list tbody tr:hover { background: var(--mr-sunk); }
+  #changelist { display: flex; gap: 20px; align-items: flex-start; }
+  #changelist.module { background: none; border: 0; box-shadow: none; overflow: visible; border-radius: 0; }
+  #changelist .results { overflow-x: auto; }
+  #changelist #toolbar form { display: flex; align-items: center; gap: 8px; }
+  #changelist #toolbar label img { opacity: .5; }
+  .object-tools a.addlink { padding-right: 32px !important; background-position: right 12px center; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .pill.searching { background: var(--mr-warn-soft); color: var(--mr-warn); }
+  .pill.accepted, .pill.arrived { background: var(--mr-sunk); color: var(--mr-text); box-shadow: inset 0 0 0 1px var(--mr-line); }
+  .pill.in_progress, .pill.completed { background: var(--mr-green-soft); color: var(--mr-green-ink); }
+  .pill.cancelled { background: color-mix(in srgb, var(--mr-down) 12%, transparent); color: var(--mr-down); }
+  .mr-cell-sub { display: block; font-size: 12px; color: var(--mr-quiet); margin-top: 2px; }
+  #changelist .changelist-form-container { flex: 1; min-width: 0; }
+  #changelist #toolbar { background: transparent; border: 0; padding: 0 0 12px; margin: 0; }
+  #changelist #toolbar #searchbar { height: 38px; border-radius: 10px; border: 1px solid var(--mr-line); background: var(--mr-card); padding: 0 12px; min-width: 280px; }
+  #changelist #toolbar input[type=submit] { height: 38px; padding: 0 16px; }
+  #changelist .actions { background: var(--mr-card); border: 1px solid var(--mr-line); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; color: var(--mr-quiet); }
+  #changelist .actions select { border-radius: 8px; height: 32px; }
+  #changelist-filter { position: sticky; top: 84px; flex: 0 0 240px; border-radius: 14px; border: 1px solid var(--mr-line); background: var(--mr-card); box-shadow: var(--mr-shadow); overflow: hidden; }
+  #changelist-filter h2 { background: var(--mr-card); color: var(--mr-ink); font-size: 13.5px; text-transform: none; letter-spacing: 0; padding: 14px 16px; border-bottom: 1px solid var(--mr-line); }
+  #changelist-filter h3 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; color: var(--mr-quiet); margin: 14px 16px 6px; }
+  #changelist-filter ul { padding: 0 8px 8px; margin: 0; border: 0; }
+  #changelist-filter li { margin: 0; }
+  #changelist-filter li a { display: block; padding: 6px 8px; border-radius: 8px; color: var(--mr-text); font-size: 13px; }
+  #changelist-filter li a:hover { background: var(--mr-sunk); text-decoration: none; }
+  #changelist-filter li.selected { border: 0; padding: 0; margin: 0; }
+  #changelist-filter li.selected a { background: var(--mr-green-soft); color: var(--mr-green-ink) !important; font-weight: 700; }
+  #changelist-filter details summary { padding: 0; }
+  .paginator { background: transparent; border: 0; padding: 14px 4px; color: var(--mr-quiet); font-size: 13px; }
+  .paginator a:link, .paginator a:visited { background: var(--mr-card); border: 1px solid var(--mr-line); border-radius: 8px; padding: 4px 10px; color: var(--mr-text); }
+  .paginator .this-page { padding: 4px 10px; border-radius: 8px; background: var(--mr-green); color: #fff; }
+  .xfull { width: auto; }
+  .object-tools { margin-top: -54px; }
+  .object-tools a:link, .object-tools a:visited { border-radius: 10px; padding: 9px 14px; font-weight: 700; font-size: 12.5px; letter-spacing: 0; text-transform: none; }
   .button, input[type=submit], input[type=button], .submit-row input, a.button { border-radius: 10px !important; font-weight: 700; }
-  .object-tools a { border-radius: 20px; }
-  ul.messagelist li { border-radius: 10px; margin: 0 0 8px; }
-  #nav-sidebar { background: var(--mr-card); }
-  #nav-sidebar .current-model { background: var(--mr-green-soft); }
-  thead th, tfoot td { background: var(--darkened-bg); }
+  .submit-row { border-radius: 14px; border: 1px solid var(--mr-line); background: var(--mr-card); padding: 14px 16px; }
+  input[type=text], input[type=password], input[type=email], input[type=url], input[type=number], input[type=tel], textarea, select, .vTextField {
+    border-radius: 8px; border: 1px solid var(--mr-line); background: var(--mr-card); color: var(--mr-ink); padding: 7px 10px; }
+  input:focus, textarea:focus, select:focus { border-color: var(--mr-green) !important; outline: none; box-shadow: 0 0 0 3px var(--mr-green-soft); }
+  .form-row { border-bottom-color: var(--mr-line-soft); padding: 14px 16px; }
+  fieldset.module { margin-bottom: 18px; }
+  .aligned label { color: var(--mr-quiet); font-weight: 600; }
+  .help, p.help, form p.help, div.help { color: var(--mr-faint); }
+  .selector .selector-filter, .selector-chosen h2 { border-radius: 0; }
+  .calendarbox, .clockbox { border-radius: 12px; }
+  .date-hierarchy, .xfull ul.toplinks { margin-bottom: 12px; }
+  ul.toplinks li a { border-radius: 8px; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 1080px) {
+    #container { padding-left: 0; }
+    .mr-side { transform: translateX(-100%); transition: transform .2s; box-shadow: 0 0 40px rgba(0,0,0,.4); }
+    body.mr-nav-open .mr-side { transform: none; }
+    body.mr-nav-open::after { content: ""; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 35; }
+    .mr-burger { display: inline-flex; }
+    .mr-top, #content, ul.messagelist { padding-left: 18px; padding-right: 18px; }
+    .mr-user .who, .mr-livepill span { display: none; }
+    #changelist { display: block; }
+    #changelist-filter { position: static; margin-bottom: 16px; }
+    .object-tools { margin-top: 0; }
+  }
+  @media (max-width: 640px) { .mr-search { display: none; } }
 </style>
 {% endblock %}
 
-{% block branding %}
-<div id="site-name">
-  <a href="{% url 'admin:index' %}">
+{% block header %}
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 17h14v-5l-2-5H7l-2 5v5z"/><path d="M5 12h14"/><circle cx="8" cy="15" r=".6"/><circle cx="16" cy="15" r=".6"/><path d="M6 17v2M18 17v2"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.7-3.4 3.3-5.5 6.5-5.5s5.8 2.1 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.6.8 2.7 2.6 3 5.2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2-2h12v4"/><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M16 13.5h2"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
+  <symbol id="i-naira" viewBox="0 0 24 24"><path d="M7 20V4l10 16V4M4 10h16M4 14h16"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></symbol>
+</svg>
+
+<aside class="mr-side" aria-label="Main navigation">
+  <a class="mr-brand" href="{% url 'admin:index' %}">
     <span class="mr-mark" aria-hidden="true">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5H15V3H9v2H6.5c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg>
     </span>
-    <span class="mr-word">Minna <span>Ride</span><small>ADMIN</small></span>
+    <span><b>Minna <span>Ride</span></b><small>Operations console</small></span>
   </a>
-</div>
-{% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}
+  <nav class="mr-nav">
+    {% for section in mr_nav %}
+      <h6>{{ section.title }}</h6>
+      {% for link in section.links %}
+        <a href="{{ link.url }}" class="{% if link.active %}on{% endif %}"{% if link.active %} aria-current="page"{% endif %}>
+          <svg class="mr-ico" aria-hidden="true"><use href="#i-{{ link.icon }}"/></svg>{{ link.label }}
+          {% if link.badge %}<span class="mr-badge {{ link.badge_kind }}" title="{{ link.badge }}">{{ link.badge }}</span>{% endif %}
+        </a>
+      {% endfor %}
+    {% endfor %}
+  </nav>
+  {% if mr_pricing %}
+  <div class="mr-side-foot">
+    <form class="mr-surge-card" method="post" action="{% url 'toggle-surge' %}">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <svg class="mr-ico" aria-hidden="true" style="color:{% if mr_pricing.surge_enabled %}#FBB315{% else %}#5E6B65{% endif %}"><use href="#i-bolt"/></svg>
+      <span class="txt"><b>Surge pricing</b><small>{% if mr_pricing.surge_enabled %}On · {{ mr_pricing.surge_multiplier|floatformat:"-2" }}× fares{% else %}Off · normal fares{% endif %}</small></span>
+      <button class="mr-switch" type="submit" role="switch" aria-checked="{{ mr_pricing.surge_enabled|yesno:'true,false' }}"
+        aria-label="Surge pricing {{ mr_pricing.surge_enabled|yesno:'on,off' }}. Click to turn {{ mr_pricing.surge_enabled|yesno:'off,on' }}."></button>
+    </form>
+  </div>
+  {% endif %}
+</aside>
+
+<header class="mr-top">
+  <button class="mr-burger" type="button" aria-label="Open menu" onclick="document.body.classList.toggle('mr-nav-open')">
+    <svg class="mr-ico" aria-hidden="true"><use href="#i-menu"/></svg>
+  </button>
+  {% block breadcrumbs %}
+    <div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a>{% if title %} &rsaquo; {{ title }}{% endif %}</div>
+  {% endblock %}
+  <span class="mr-grow"></span>
+  {% if has_permission %}
+    <form class="mr-search" action="{% url 'admin:rides_ride_changelist' %}" method="get" role="search">
+      <svg class="mr-ico" aria-hidden="true"><use href="#i-search"/></svg>
+      <input type="search" name="q" placeholder="Search rides, phones, plates…" aria-label="Search rides">
+    </form>
+    <a class="mr-livepill" href="{% url 'admin:rides_ride_changelist' %}?status__in=searching,accepted,arrived,in_progress" title="Rides in progress">
+      <i></i><b id="mr-live-count">{{ mr_counts.active|default:0 }}</b><span>&nbsp;live</span>
+    </a>
+    {% include "admin/color_theme_toggle.html" %}
+    <details class="mr-user">
+      <summary>
+        <span class="mr-avatar" aria-hidden="true">{{ user.get_username|first|upper }}</span>
+        <span class="who"><b>{% firstof user.get_short_name user.get_username %}</b><small>{% if user.is_superuser %}Super admin{% else %}Staff{% endif %}</small></span>
+      </summary>
+      <div class="mr-menu">
+        {% if site_url %}<a href="{{ site_url }}"><svg class="mr-ico" aria-hidden="true"><use href="#i-server"/></svg>Server status</a>{% endif %}
+        {% if user.has_usable_password %}<a href="{% url 'admin:password_change' %}"><svg class="mr-ico" aria-hidden="true"><use href="#i-lock"/></svg>Change password</a>{% endif %}
+        <hr>
+        <form method="post" action="{% url 'admin:logout' %}">{% csrf_token %}
+          <button type="submit" class="danger"><svg class="mr-ico" aria-hidden="true"><use href="#i-out"/></svg>Log out</button>
+        </form>
+      </div>
+    </details>
+  {% endif %}
+</header>
+<script>
+  document.addEventListener("click", function (e) {
+    var m = document.querySelector(".mr-user[open]");
+    if (m && !m.contains(e.target)) m.removeAttribute("open");
+    if (document.body.classList.contains("mr-nav-open") && !e.target.closest(".mr-side, .mr-burger")) document.body.classList.remove("mr-nav-open");
+  });
+</script>
 {% endblock %}
 
-{% block nav-global %}{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block nav-sidebar %}{% endblock %}

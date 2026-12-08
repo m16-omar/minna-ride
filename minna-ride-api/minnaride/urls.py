@@ -13,6 +13,7 @@ admin.site.index_title = "Dashboard"
 urlpatterns = [
     path("", rides.home, name="home"),
     path("admin/surge/toggle/", admin.site.admin_view(rides_admin.toggle_surge), name="toggle-surge"),
+    path("admin/dashboard/live/", admin.site.admin_view(rides_admin.live_data), name="dashboard-live"),
     path("admin/", admin.site.urls),
 
     path("api/auth/otp/request/", accounts.request_otp),
