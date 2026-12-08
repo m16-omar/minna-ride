@@ -1,0 +1,31 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Minna Ride app (emulator → local API)",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "minna-ride-app",
+      "program": "lib/main.dart",
+      "args": ["--dart-define=API_BASE_URL=http://10.0.2.2:8000"]
+    },
+    {
+      "name": "Minna Ride app (phone on Wi-Fi → local API)",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "minna-ride-app",
+      "program": "lib/main.dart",
+      "args": ["--dart-define=API_BASE_URL=http://192.168.1.100:8000"]
+    },
+    {
+      "name": "Minna Ride API (Django)",
+      "type": "debugpy",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/minna-ride-api",
+      "program": "${workspaceFolder}/minna-ride-api/manage.py",
+      "args": ["runserver", "0.0.0.0:8000"],
+      "python": "${workspaceFolder}/minna-ride-api/venv/bin/python",
+      "django": true
+    }
+  ]
+}
