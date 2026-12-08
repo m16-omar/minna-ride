@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:minna_ride/data/dummy_data.dart';
+import 'package:minna_ride/models/user.dart';
 import 'package:minna_ride/services/auth_service.dart';
 import 'package:minna_ride/services/pricing.dart';
 import 'package:minna_ride/services/route_service.dart';
@@ -40,5 +41,13 @@ void main() {
     expect(pts.length, 3);
     expect(pts.first.latitude, closeTo(38.5, 1e-5));
     expect(pts.last.longitude, closeTo(-126.453, 1e-5));
+  });
+
+  test('API user without a name still needs profile setup', () {
+    final u = AppUser.fromJson({'id': 1, 'phone': '+2348031234567', 'name': '+2348031234567', 'first_name': '', 'last_name': ''});
+    expect(u.hasProfile, isFalse);
+    final named = AppUser.fromJson({'phone': 'x', 'name': 'x', 'first_name': 'Amina', 'last_name': 'Usman'});
+    expect(named.name, 'Amina Usman');
+    expect(AppUser.fromJson({'phone': 'x', 'name': 'Saved Local'}).name, 'Saved Local');
   });
 }

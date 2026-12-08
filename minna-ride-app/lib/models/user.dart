@@ -14,12 +14,13 @@ class AppUser {
     return parts.take(2).map((p) => p[0].toUpperCase()).join();
   }
 
-  factory AppUser.fromJson(Map<String, dynamic> j) => AppUser(
-        id: j['id'],
-        phone: j['phone'] ?? '',
-        name: j['name'] ?? '',
-        email: j['email'] ?? '',
-      );
+  /// The API's `name` falls back to the phone number when no name is set, so
+  /// prefer first/last name; locally saved users only have `name`.
+  factory AppUser.fromJson(Map<String, dynamic> j) {
+    final hasParts = j.containsKey('first_name') || j.containsKey('last_name');
+    final name = hasParts ? '${j['first_name'] ?? ''} ${j['last_name'] ?? ''}'.trim() : (j['name'] ?? '') as String;
+    return AppUser(id: j['id'], phone: j['phone'] ?? '', name: name, email: j['email'] ?? '');
+  }
 
   Map<String, dynamic> toJson() => {'id': id, 'phone': phone, 'name': name, 'email': email};
 
