@@ -108,6 +108,12 @@ class RideFlowTests(TestCase):
         self.assertEqual(b.get(f"/api/rides/{ride['id']}/").status_code, 404)
         self.assertEqual(b.post(f"/api/rides/{ride['id']}/cancel/").status_code, 404)
 
+    def test_home_page(self):
+        r = self.client.get("/")
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Server is running")
+        self.assertContains(r, "Drivers online")
+
     def test_seed_is_idempotent(self):
         call_command("seed_demo", verbosity=0)
         self.assertEqual(User.objects.filter(role="driver", driver__is_demo=True).count(), 12)

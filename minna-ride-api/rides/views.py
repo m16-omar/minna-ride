@@ -2,7 +2,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.db.models import Count, Sum
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
@@ -22,6 +22,37 @@ from .serializers import (
 
 def _bad(msg, code=400):
     return Response({"detail": msg}, status=code)
+
+
+# --- Landing page -------------------------------------------------------------
+
+ENDPOINTS = [
+    ("POST", "/api/auth/otp/request/", "Send a login code to a phone number"),
+    ("POST", "/api/auth/otp/verify/", "Verify the code, get an API token"),
+    ("GET", "/api/config/", "Pricing, vehicle types and Minna places"),
+    ("GET", "/api/drivers/nearby/", "Positions of online drivers"),
+    ("POST", "/api/rides/estimate/", "Fares and ETAs for every ride type"),
+    ("POST", "/api/rides/", "Request a ride"),
+    ("GET", "/api/rides/<id>/", "Ride status and assigned driver"),
+    ("POST", "/api/rides/<id>/pay/", "Pay for a completed ride (with tip)"),
+    ("POST", "/api/rides/<id>/rate/", "Rate the driver"),
+    ("POST", "/api/driver/status/", "Driver goes online / offline"),
+    ("GET", "/api/driver/requests/", "Open ride requests for a driver"),
+    ("GET", "/api/driver/earnings/", "Driver earnings summary"),
+    ("GET", "/api/wallet/", "Wallet balance and transactions"),
+]
+
+
+def home(request):
+    """Status page at the server root, so opening the server in a browser shows something useful."""
+    return render(request, "rides/home.html", {
+        "drivers_online": DriverProfile.objects.filter(is_online=True).count(),
+        "active_rides": Ride.objects.filter(status__in=Ride.ACTIVE_STATUSES).count(),
+        "completed_rides": Ride.objects.filter(status=Ride.STATUS_COMPLETED).count(),
+        "riders": User.objects.filter(role=User.ROLE_RIDER, is_staff=False).count(),
+        "pricing": PricingSettings.current(),
+        "endpoints": ENDPOINTS,
+    })
 
 
 # --- Public config -----------------------------------------------------------

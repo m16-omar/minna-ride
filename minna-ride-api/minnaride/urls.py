@@ -10,6 +10,7 @@ admin.site.site_title = "Minna Ride Admin"
 admin.site.index_title = "Your City, Your Ride"
 
 urlpatterns = [
+    path("", rides.home, name="home"),
     path("admin/", admin.site.urls),
 
     path("api/auth/otp/request/", accounts.request_otp),
