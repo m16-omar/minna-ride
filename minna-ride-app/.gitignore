@@ -46,3 +46,6 @@ app.*.map.json
 
 # Firebase config (per-developer)
 android/app/google-services.json
+
+# iOS Google Maps key (per-developer)
+ios/Flutter/Secrets.xcconfig

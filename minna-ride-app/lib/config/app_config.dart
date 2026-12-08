@@ -1,13 +1,18 @@
+import 'dart:io' show Platform;
+
 /// Build-time settings, passed with --dart-define (see README).
 class AppConfig {
   AppConfig._();
 
-  /// Django API. 10.0.2.2 is the host machine as seen from the Android
-  /// emulator; on a real phone use your computer's LAN IP.
-  static const apiBaseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:8000',
-  );
+  /// Django API. Defaults reach your computer from a simulator: 10.0.2.2 on
+  /// the Android emulator, 127.0.0.1 on the iOS simulator. On a real phone
+  /// pass your computer's Wi-Fi IP with --dart-define=API_BASE_URL=...
+  static const _apiBaseUrlOverride = String.fromEnvironment('API_BASE_URL');
+  static String get apiBaseUrl => _apiBaseUrlOverride.isNotEmpty
+      ? _apiBaseUrlOverride
+      : Platform.isIOS
+          ? 'http://127.0.0.1:8000'
+          : 'http://10.0.2.2:8000';
 
   /// Optional. With a Directions API key, routes follow real roads; without
   /// one, the app draws an approximate street-style route.

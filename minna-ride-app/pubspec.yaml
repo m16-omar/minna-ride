@@ -42,8 +42,11 @@ dependencies:
   url_launcher: ^6.3.2
   share_plus: ^13.3.1
   intl: ^0.20.3
-  firebase_core: ^5.1.0
-  firebase_auth: ^7.0.1
+  # Firebase phone auth is switched off for now. To turn it back on, uncomment
+  # these two lines and the marked code in lib/services/auth_service.dart
+  # (firebase_auth needs iOS 15+: set it in ios/Podfile and Xcode).
+  # firebase_core: ^5.1.0
+  # firebase_auth: ^7.0.1
 
 dev_dependencies:
   flutter_test:

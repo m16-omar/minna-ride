@@ -14,7 +14,7 @@ class ApiException implements Exception {
 
 /// Thin JSON client for the Django API.
 class ApiClient {
-  ApiClient({this.baseUrl = AppConfig.apiBaseUrl});
+  ApiClient({String? baseUrl}) : baseUrl = baseUrl ?? AppConfig.apiBaseUrl;
 
   final String baseUrl;
   String? token;

@@ -1,7 +1,8 @@
 import 'dart:async';
 
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
+// Firebase is switched off for now (see pubspec.yaml).
+// import 'package:firebase_auth/firebase_auth.dart';
+// import 'package:firebase_core/firebase_core.dart';
 
 import '../config/app_config.dart';
 import '../models/user.dart';
@@ -34,12 +35,15 @@ class AuthService {
   bool firebaseReady = false;
 
   Future<void> init() async {
-    try {
-      await Firebase.initializeApp();
-      firebaseReady = true;
-    } catch (_) {
-      firebaseReady = false; // No google-services.json: demo OTP mode.
-    }
+    // Firebase is switched off for now: login uses the API's OTP endpoints,
+    // or the offline demo code when the API is unreachable.
+    // try {
+    //   await Firebase.initializeApp();
+    //   firebaseReady = true;
+    // } catch (_) {
+    //   firebaseReady = false; // No google-services.json: demo OTP mode.
+    // }
+    firebaseReady = false;
   }
 
   /// Turns 0803..., 803... or +234803... into +234803...; null if invalid.
@@ -51,22 +55,23 @@ class AuthService {
   }
 
   Future<OtpChallenge> sendCode(String phone, {required bool backendOnline}) async {
-    if (firebaseReady) {
-      final completer = Completer<OtpChallenge>();
-      await FirebaseAuth.instance.verifyPhoneNumber(
-        phoneNumber: phone,
-        timeout: const Duration(seconds: 60),
-        verificationCompleted: (_) {},
-        verificationFailed: (e) {
-          if (!completer.isCompleted) completer.completeError(ApiException(e.message ?? 'Could not send code'));
-        },
-        codeSent: (id, _) {
-          if (!completer.isCompleted) completer.complete(OtpChallenge(phone, OtpChannel.firebase, verificationId: id));
-        },
-        codeAutoRetrievalTimeout: (_) {},
-      );
-      return completer.future;
-    }
+    // if (firebaseReady) {
+    //   final completer = Completer<OtpChallenge>();
+    //   await FirebaseAuth.instance.verifyPhoneNumber(
+    //     phoneNumber: phone,
+    //     timeout: const Duration(seconds: 60),
+    //     verificationCompleted: (_) {},
+    //     verificationFailed: (e) {
+    //       if (!completer.isCompleted) completer.completeError(ApiException(e.message ?? 'Could not send code'));
+    //     },
+    //     codeSent: (id, _) {
+    //       if (!completer.isCompleted) completer.complete(OtpChallenge(phone, OtpChannel.firebase, verificationId: id));
+    //     },
+    //     codeAutoRetrievalTimeout: (_) {},
+    //   );
+    //   return completer.future;
+    // }
+
     if (backendOnline) {
       final res = await api.post('auth/otp/request/', {'phone': phone});
       return OtpChallenge(res['phone'] ?? phone, OtpChannel.api, demoCode: res['demo_code']);
@@ -78,16 +83,18 @@ class AuthService {
   Future<LoginResult> verify(OtpChallenge c, String code, {String name = '', String email = ''}) async {
     switch (c.channel) {
       case OtpChannel.firebase:
-        final cred = PhoneAuthProvider.credential(verificationId: c.verificationId!, smsCode: code);
-        final signed = await FirebaseAuth.instance.signInWithCredential(cred);
-        final idToken = await signed.user?.getIdToken();
-        try {
-          final res = await api.post('auth/firebase/', {'id_token': idToken, 'name': name, 'email': email});
-          return LoginResult(AppUser.fromJson(res['user']), res['token'], res['is_new'] == true);
-        } catch (_) {
-          // Backend down or not configured for Firebase: continue offline.
-          return LoginResult(AppUser(phone: c.phone, name: name, email: email), null, true);
-        }
+        // Firebase is switched off for now; this path is never taken.
+        throw ApiException('Firebase login is not enabled in this build.');
+      //   final cred = PhoneAuthProvider.credential(verificationId: c.verificationId!, smsCode: code);
+      //   final signed = await FirebaseAuth.instance.signInWithCredential(cred);
+      //   final idToken = await signed.user?.getIdToken();
+      //   try {
+      //     final res = await api.post('auth/firebase/', {'id_token': idToken, 'name': name, 'email': email});
+      //     return LoginResult(AppUser.fromJson(res['user']), res['token'], res['is_new'] == true);
+      //   } catch (_) {
+      //     // Backend down or not configured for Firebase: continue offline.
+      //     return LoginResult(AppUser(phone: c.phone, name: name, email: email), null, true);
+      //   }
       case OtpChannel.api:
         final res = await api.post('auth/otp/verify/', {'phone': c.phone, 'code': code, 'name': name, 'email': email});
         return LoginResult(AppUser.fromJson(res['user']), res['token'], res['is_new'] == true);
@@ -99,6 +106,6 @@ class AuthService {
   }
 
   Future<void> signOut() async {
-    if (firebaseReady) await FirebaseAuth.instance.signOut();
+    // if (firebaseReady) await FirebaseAuth.instance.signOut();
   }
 }
