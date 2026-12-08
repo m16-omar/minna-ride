@@ -13,6 +13,8 @@ SECRET_KEY = os.environ.get(
     "DJANGO_SECRET_KEY", "dev-only-insecure-key-change-me-before-deploying"
 )
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
+# Lets templates see `debug` (used for the demo-login hint on the admin login page).
+INTERNAL_IPS = ["127.0.0.1", "::1"]
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "*").split(",")
 
 INSTALLED_APPS = [
