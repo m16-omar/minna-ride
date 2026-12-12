@@ -1,0 +1,81 @@
+{% extends "admin/change_form.html" %}
+{% comment %}
+  Fares editor with a live preview. The JS mirrors rides/pricing.py fare_for():
+  (base + per-km × km) × class multiplier × surge, floored at minimum × surge, rounded up to ₦50.
+{% endcomment %}
+
+{% block extrastyle %}{{ block.super }}
+<style>
+  .mr-fp { margin-bottom: 20px; padding: 18px 20px; }
+  .mr-fp-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+  .mr-fp-head h2 { all: unset; display: block; font-size: 15px; font-weight: 700; color: var(--mr-ink); }
+  .mr-fp-head p { margin: 3px 0 0; font-size: 12.5px; color: var(--mr-quiet); }
+  .mr-fp-km { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 700; color: var(--mr-ink); }
+  .mr-fp-km input { width: 220px; accent-color: var(--mr-green); }
+  .mr-fp-km output { min-width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
+  .mr-fp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .mr-fp-cell { padding: 14px 16px; border-radius: 12px; background: var(--mr-sunk); border: 1px solid var(--mr-line-soft); }
+  .mr-fp-cell small { display: block; font-size: 12px; font-weight: 700; color: var(--mr-quiet); }
+  .mr-fp-cell b { display: block; font-size: 24px; font-weight: 800; letter-spacing: -.5px; color: var(--mr-ink); font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .mr-fp-cell span { display: block; font-size: 12px; color: var(--mr-quiet); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .mr-fp-note { margin: 12px 0 0; font-size: 12px; color: var(--mr-quiet); }
+  .mr-fp-note b { color: var(--mr-warn); }
+  .mr-naira { position: relative; display: inline-block; }
+  .mr-naira::before { content: "₦"; position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--mr-quiet); font-weight: 700; pointer-events: none; }
+  .mr-naira input { padding-left: 26px !important; }
+  .mr-suffix { position: relative; display: inline-block; }
+  .mr-suffix::after { content: attr(data-suffix); position: absolute; right: 11px; top: 50%; transform: translateY(-50%); color: var(--mr-quiet); font-weight: 700; pointer-events: none; }
+  .mr-suffix input { padding-right: 28px !important; }
+</style>
+{% endblock %}
+
+{% block form_top %}
+<section class="mr-card module mr-fp" aria-labelledby="fp-title">
+  <div class="mr-fp-head">
+    <div><h2 id="fp-title">Fare preview</h2><p>What riders will be quoted with the values below. Updates as you type; nothing changes until you save.</p></div>
+    <label class="mr-fp-km">Trip length <input type="range" id="fp-km" min="1" max="25" step="0.5" value="5"><output id="fp-km-out" for="fp-km">5 km</output></label>
+  </div>
+  <div class="mr-fp-grid" id="fp-grid" aria-live="polite"></div>
+  <p class="mr-fp-note" id="fp-note"></p>
+</section>
+{{ mr_vehicles|json_script:"mr-vehicles" }}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    var vehicles = JSON.parse(document.getElementById("mr-vehicles").textContent);
+    var $ = function (id) { return document.getElementById(id); };
+    function num(id) { var el = $(id); return el ? parseFloat(el.value) || 0 : 0; }
+    function up50(v) { return Math.ceil(v / 50) * 50; }
+    function naira(v) { return "₦" + Math.round(v).toLocaleString("en-NG"); }
+    function wrap(id, cls, suffix) {
+      var el = $(id); if (!el) return;
+      var w = document.createElement("span"); w.className = cls; if (suffix) w.dataset.suffix = suffix;
+      el.parentNode.insertBefore(w, el); w.appendChild(el);
+    }
+    ["id_base_fare", "id_keke_per_km", "id_car_per_km", "id_minimum_fare"].forEach(function (id) { wrap(id, "mr-naira"); });
+    wrap("id_surge_multiplier", "mr-suffix", "×");
+    wrap("id_driver_commission_percent", "mr-suffix", "%");
+
+    function draw() {
+      var km = parseFloat($("fp-km").value);
+      $("fp-km-out").textContent = km + " km";
+      var surgeOn = $("id_surge_enabled") && $("id_surge_enabled").checked;
+      var surge = surgeOn ? (num("id_surge_multiplier") || 1) : 1;
+      var keep = 1 - num("id_driver_commission_percent") / 100;
+      $("fp-grid").innerHTML = vehicles.map(function (v) {
+        var perKm = v.keke ? num("id_keke_per_km") : num("id_car_per_km");
+        var raw = (num("id_base_fare") + perKm * km) * v.mult;
+        var normal = up50(Math.max(raw, num("id_minimum_fare")));
+        var fare = up50(Math.max(raw * surge, num("id_minimum_fare") * surge));
+        return '<div class="mr-fp-cell"><small>' + v.name + "</small><b>" + naira(fare) + "</b><span>" +
+          (surge > 1 ? "Normally " + naira(normal) + " · " : "") + "driver gets " + naira(fare * keep) + "</span></div>";
+      }).join("");
+      $("fp-note").innerHTML = surgeOn
+        ? "<b>Surge is on (" + surge + "×).</b> Every new booking is charged the surge price until you turn it off."
+        : "Surge is off. Rides are charged normal fares.";
+    }
+    document.querySelectorAll("#pricingsettings_form input").forEach(function (el) { el.addEventListener("input", draw); el.addEventListener("change", draw); });
+    $("fp-km").addEventListener("input", draw);
+    draw();
+  });
+</script>
+{% endblock %}

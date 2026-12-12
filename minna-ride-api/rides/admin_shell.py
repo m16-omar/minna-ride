@@ -23,7 +23,7 @@ NAV = [
     ]),
     ("People", [
         ("Drivers", "car", "admin:accounts_driverprofile_changelist", None, "", "accounts.view_driverprofile", "online"),
-        ("Riders", "users", "admin:accounts_user_changelist", None, "role__exact=rider", "accounts.view_user", None),
+        ("Riders", "users", "admin:accounts_user_changelist", None, "role__exact=rider&is_staff__exact=0", "accounts.view_user", None),
         ("Team", "shield", "admin:accounts_user_changelist", None, "is_staff__exact=1", "accounts.view_user", None),
     ]),
     ("Money", [

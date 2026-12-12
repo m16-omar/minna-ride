@@ -6,7 +6,7 @@ from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from accounts.models import User
-from rides.models import PricingSettings, VehicleType
+from rides.models import PricingSettings, Ride, VehicleType
 from rides.pricing import fare_for
 
 TUNGA = {"name": "Tunga", "lat": 9.6010, "lng": 6.5390}
@@ -141,9 +141,23 @@ class RideFlowTests(TestCase):
         r = self.client.get("/admin/rides/ride/?status__in=searching,accepted,arrived,in_progress")
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, 'aria-current="page"')
-        for page in ("/admin/accounts/driverprofile/", "/admin/accounts/user/?role__exact=rider",
-                     "/admin/wallet/transaction/", "/admin/rides/pricingsettings/1/change/"):
+        ride = Ride.objects.first()
+        driver = User.objects.filter(role="driver").first().driver
+        rider = User.objects.filter(role="rider", is_staff=False).first()
+        for page in ("/admin/accounts/driverprofile/", "/admin/accounts/user/?role__exact=rider&is_staff__exact=0",
+                     "/admin/wallet/wallet/", "/admin/wallet/transaction/", "/admin/rides/pricingsettings/1/change/",
+                     "/admin/rides/vehicletype/", "/admin/rides/place/", "/admin/accounts/phoneotp/",
+                     f"/admin/accounts/driverprofile/{driver.pk}/change/", f"/admin/accounts/user/{rider.pk}/change/",
+                     "/admin/accounts/user/add/", "/admin/accounts/driverprofile/add/", "/admin/rides/ride/add/"):
             self.assertEqual(self.client.get(page).status_code, 200, page)
+        if ride:
+            r = self.client.get(f"/admin/rides/ride/{ride.pk}/change/")
+            self.assertContains(r, "Driver receives")
+        r = self.client.get("/admin/rides/pricingsettings/1/change/")
+        self.assertContains(r, "Fare preview")
+        # The ledger is view-only, and the fares list jumps to the single fares page.
+        self.assertEqual(self.client.get("/admin/wallet/transaction/add/").status_code, 403)
+        self.assertRedirects(self.client.get("/admin/rides/pricingsettings/"), "/admin/rides/pricingsettings/1/change/")
 
     def test_surge_toggle_needs_staff_and_post(self):
         self.assertEqual(self.client.post("/admin/surge/toggle/").status_code, 302)  # to login

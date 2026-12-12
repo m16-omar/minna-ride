@@ -1,0 +1,99 @@
+{% extends "admin/change_form.html" %}
+{% load humanize_mr %}
+{% comment %}Ride editor: a summary card (route map, people, money, timeline) above Django's grouped form.{% endcomment %}
+
+{% block extrahead %}{{ block.super }}
+{% if original %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+{% endif %}
+{% endblock %}
+
+{% block extrastyle %}{{ block.super }}
+<style>
+  .mr-sum-card { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0; margin-bottom: 20px; overflow: hidden; padding: 0; }
+  .mr-sum-map { position: relative; min-height: 340px; background: var(--mr-sunk); border-right: 1px solid var(--mr-line); }
+  .mr-sum-map #ride-map { position: absolute; inset: 0; }
+  .mr-sum-body { padding: 20px 22px; display: grid; gap: 18px; align-content: start; }
+  .mr-sum-route { display: grid; grid-template-columns: 14px 1fr; gap: 4px 12px; align-items: center; }
+  .mr-sum-route i { width: 10px; height: 10px; border-radius: 50%; justify-self: center; }
+  .mr-sum-route i.a { background: var(--mr-green); box-shadow: 0 0 0 3px var(--mr-green-soft); }
+  .mr-sum-route i.b { background: var(--mr-ink); border-radius: 2px; }
+  .mr-sum-route .line { width: 2px; height: 16px; background: var(--mr-line); justify-self: center; }
+  .mr-sum-route b { font-size: 15px; color: var(--mr-ink); }
+  .mr-sum-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; color: var(--mr-quiet); font-size: 12.5px; }
+  .mr-sum-people { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .mr-sum-people > div > small { display: block; font-size: 11.5px; font-weight: 700; color: var(--mr-faint); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 6px; }
+  .mr-money { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .mr-money td { padding: 6px 0; border: 0; border-bottom: 1px solid var(--mr-line-soft); background: none !important; }
+  .mr-money td:last-child { text-align: right; font-weight: 700; color: var(--mr-ink); font-variant-numeric: tabular-nums; }
+  .mr-money tr.total td { border-bottom: 0; font-size: 14px; font-weight: 800; color: var(--mr-ink); }
+  .mr-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .mr-steps li { list-style: none; padding: 10px 0 0; border-top: 3px solid var(--mr-line); font-size: 12px; color: var(--mr-faint); }
+  .mr-steps li.done { border-top-color: var(--mr-green); color: var(--mr-text); }
+  .mr-steps li.cancel { border-top-color: var(--mr-down); }
+  .mr-steps li b { display: block; font-size: 12.5px; color: inherit; }
+  @media (max-width: 1100px) { .mr-sum-card { grid-template-columns: 1fr; } .mr-sum-map { min-height: 260px; border-right: 0; border-bottom: 1px solid var(--mr-line); } }
+</style>
+{% endblock %}
+
+{% block form_top %}
+{% if original and mr_summary %}
+{% with r=original s=mr_summary %}
+<section class="mr-card module mr-sum-card" aria-label="Ride summary">
+  <div class="mr-sum-map"><div id="ride-map" aria-label="Map of the pickup and drop-off"></div></div>
+  <div class="mr-sum-body">
+    <div>
+      <div class="mr-sum-route">
+        <i class="a"></i><b>{{ r.pickup_name }}</b>
+        <span class="line"></span><span></span>
+        <i class="b"></i><b>{{ r.dropoff_name }}</b>
+      </div>
+      <div class="mr-sum-meta" style="margin-top:10px">
+        <span class="pill {{ r.status }}">{{ r.get_status_display }}</span>
+        <span>#{{ r.pk }} · {{ r.vehicle_type.name }} · {{ r.distance_km }} km · about {{ r.duration_min }} min</span>
+      </div>
+    </div>
+    <div class="mr-sum-people">
+      <div><small>Rider</small>
+        <a class="mr-person" href="{% url 'admin:accounts_user_change' r.rider_id %}"><span class="mr-av">{{ r.rider.display_name|slice:":1"|upper }}</span><span><b>{{ r.rider.display_name }}</b><small>{{ r.rider.phone|default:"" }}</small></span></a></div>
+      <div><small>Driver</small>
+        {% if r.driver %}<a class="mr-person" href="{% url 'admin:accounts_driverprofile_change' r.driver_id %}"><span class="mr-av" {% if r.driver.user.photo_url %}style="background-image:url('{{ r.driver.user.photo_url }}')"{% endif %}>{% if not r.driver.user.photo_url %}{{ r.driver.user.display_name|slice:":1"|upper }}{% endif %}</span><span><b>{{ r.driver.user.display_name }}</b><small>{{ r.driver.plate_number }} · {{ r.driver.car_model }}</small></span></a>
+        {% else %}<span class="mr-cell-sub">No driver assigned</span>{% endif %}</div>
+    </div>
+    <table class="mr-money">
+      <tr><td>Fare{% if r.final_fare is None %} (estimate){% endif %}{% if r.surge_multiplier > 1 %} · surge {{ r.surge_multiplier|floatformat:"-2" }}×{% endif %}</td><td>₦{{ s.fare|naira }}</td></tr>
+      <tr><td>Tip</td><td>₦{{ s.tip|naira }}</td></tr>
+      <tr><td>Minna Ride commission ({{ s.pct|floatformat:"-2" }}%)</td><td>₦{{ s.commission|naira }}</td></tr>
+      <tr><td>Driver receives</td><td>₦{{ s.payout|naira }}</td></tr>
+      <tr class="total"><td>Rider pays · {{ r.get_payment_method_display }}{% if r.is_paid %} · paid{% else %} · not paid{% endif %}</td><td>₦{{ s.total|naira }}</td></tr>
+    </table>
+    <ol class="mr-steps" aria-label="Timeline">
+      {% for label, at in s.steps %}
+        <li class="{% if at %}{% if label == 'Cancelled' %}cancel{% else %}done{% endif %}{% endif %}"><b>{{ label }}</b>{% if at %}{{ at|date:"j M, g:i A" }}{% else %}–{% endif %}</li>
+      {% endfor %}
+    </ol>
+    {% if r.rating %}<div class="mr-sum-meta"><span class="mr-star">{% for i in "12345" %}{% if forloop.counter <= r.rating %}★{% else %}☆{% endif %}{% endfor %}</span>{% if r.rating_comment %}<span>“{{ r.rating_comment }}”</span>{% endif %}</div>{% endif %}
+  </div>
+</section>
+<script>
+  window.addEventListener("load", function () {
+    if (!window.L) return;
+    var a = [{{ original.pickup_lat|stringformat:"f" }}, {{ original.pickup_lng|stringformat:"f" }}];
+    var b = [{{ original.dropoff_lat|stringformat:"f" }}, {{ original.dropoff_lng|stringformat:"f" }}];
+    var t = document.documentElement.dataset.theme;
+    var dark = t === "dark" || ((!t || t === "auto") && matchMedia("(prefers-color-scheme: dark)").matches);
+    var map = L.map("ride-map", { scrollWheelZoom: false, maxZoom: 16 });
+    var base = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_" + (dark ? "Dark" : "Light") + "_Gray_";
+    L.tileLayer(base + "Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: "Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors" }).addTo(map);
+    L.tileLayer(base + "Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, minZoom: 13 }).addTo(map);
+    L.polyline([a, b], { color: "#00A651", weight: 4, dashArray: "2 8", lineCap: "round" }).addTo(map);
+    function dot(bg, sq) { return L.divIcon({ className: "", html: '<i style="display:block;width:16px;height:16px;border-radius:' + (sq ? "4px" : "50%") + ';background:' + bg + ';border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25);box-sizing:border-box"></i>', iconSize: [16, 16], iconAnchor: [8, 8] }); }
+    L.marker(a, { icon: dot("#00A651"), title: "Pickup" }).bindTooltip("Pickup").addTo(map);
+    L.marker(b, { icon: dot("#111", true), title: "Drop-off" }).bindTooltip("Drop-off").addTo(map);
+    map.fitBounds([a, b], { padding: [50, 50] });
+  });
+</script>
+{% endwith %}
+{% endif %}
+{% endblock %}

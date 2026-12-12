@@ -1,15 +1,23 @@
 from django.contrib import admin
+from django.shortcuts import redirect
 from django.utils.html import format_html
+
+from .admin_ui import money, pill
+from .pricing import fare_for
 
 from .models import Place, PricingSettings, Ride, VehicleType
 
 
 @admin.register(PricingSettings)
 class PricingSettingsAdmin(admin.ModelAdmin):
-    list_display = ("__str__", "base_fare", "keke_per_km", "car_per_km", "surge_enabled", "surge_multiplier", "updated_at")
+    """One row of fares for the whole city. The list page jumps straight to the editor."""
+    change_form_template = "admin/rides/pricingsettings/change_form.html"
     fieldsets = (
-        ("Fares (₦)", {"fields": ("base_fare", "keke_per_km", "car_per_km", "minimum_fare")}),
-        ("Surge pricing", {"fields": ("surge_enabled", "surge_multiplier")}),
+        ("Fares", {"fields": ("base_fare", "keke_per_km", "car_per_km", "minimum_fare"),
+                   "description": "In Naira. A trip costs (base fare + per-km rate × km) × the vehicle's class multiplier, "
+                                  "rounded up to the nearest ₦50, and never less than the minimum fare."}),
+        ("Surge pricing", {"fields": ("surge_enabled", "surge_multiplier"),
+                           "description": "Use surge at busy times or in bad weather. It multiplies every new fare."}),
         ("Commission", {"fields": ("driver_commission_percent",)}),
     )
 
@@ -19,18 +27,41 @@ class PricingSettingsAdmin(admin.ModelAdmin):
     def has_delete_permission(self, request, obj=None):
         return False
 
+    def changelist_view(self, request, extra_context=None):
+        return redirect("admin:rides_pricingsettings_change", PricingSettings.current().pk)
+
+    def change_view(self, request, object_id, form_url="", extra_context=None):
+        vehicles = [{"name": v.name, "keke": v.category == "keke", "mult": float(v.class_multiplier)}
+                    for v in VehicleType.objects.filter(is_active=True)]
+        return super().change_view(request, object_id, form_url, {**(extra_context or {}), "mr_vehicles": vehicles})
+
 
 @admin.register(VehicleType)
 class VehicleTypeAdmin(admin.ModelAdmin):
-    list_display = ("name", "code", "category", "seats", "class_multiplier", "avg_speed_kmh", "sort_order", "is_active")
+    list_display = ("name", "code", "kind", "seats", "class_multiplier", "avg_speed_kmh", "sample_fare", "sort_order", "is_active")
     list_editable = ("class_multiplier", "sort_order", "is_active")
+    list_display_links = ("name",)
+
+    @admin.display(description="Category", ordering="category")
+    def kind(self, obj):
+        return pill("keke" if obj.category == "keke" else "car", obj.get_category_display())
+
+    @admin.display(description="5 km trip today")
+    def sample_fare(self, obj):
+        return money(fare_for(PricingSettings.current(), obj, 5))
 
 
 @admin.register(Place)
 class PlaceAdmin(admin.ModelAdmin):
-    list_display = ("name", "area", "lat", "lng", "is_popular")
+    list_display = ("name", "area", "where", "is_popular")
     list_editable = ("is_popular",)
+    list_filter = ("is_popular",)
     search_fields = ("name", "area")
+
+    @admin.display(description="Location")
+    def where(self, obj):
+        return format_html('<a href="https://www.openstreetmap.org/?mlat={}&mlon={}#map=16/{}/{}" target="_blank" rel="noopener">'
+                           '{}, {} ↗</a>', obj.lat, obj.lng, obj.lat, obj.lng, f"{obj.lat:.4f}", f"{obj.lng:.4f}")
 
 
 @admin.register(Ride)
@@ -44,6 +75,38 @@ class RideAdmin(admin.ModelAdmin):
     raw_id_fields = ("rider", "driver")
     list_select_related = ("rider", "driver__user", "vehicle_type")
     list_per_page = 50
+    change_form_template = "admin/rides/ride/change_form.html"
+    fieldsets = (
+        ("Trip", {"fields": ("status", ("rider", "driver"), "vehicle_type")}),
+        ("Route", {"fields": ("pickup_name", "dropoff_name", ("distance_km", "duration_min"))}),
+        ("Fare & payment", {"fields": (("estimated_fare", "final_fare"), ("surge_multiplier", "tip"),
+                                       ("payment_method", "is_paid"))}),
+        ("Rating", {"fields": ("rating", "rating_comment")}),
+        ("Timeline", {"fields": ("created_at", "accepted_at", "started_at", "completed_at"), "classes": ("collapse",)}),
+        ("Coordinates", {"fields": (("pickup_lat", "pickup_lng"), ("dropoff_lat", "dropoff_lng")), "classes": ("collapse",)}),
+        ("Drivers who declined", {"fields": ("rejected_by",), "classes": ("collapse",)}),
+    )
+    readonly_fields = ("created_at",)
+    filter_horizontal = ("rejected_by",)
+
+    def change_view(self, request, object_id, form_url="", extra_context=None):
+        ride = self.get_object(request, object_id)
+        extra = dict(extra_context or {})
+        if ride:
+            pct = PricingSettings.current().driver_commission_percent
+            fare = ride.final_fare or ride.estimated_fare
+            commission = fare * pct / 100
+            extra["mr_summary"] = {
+                "fare": fare, "tip": ride.tip, "total": ride.total_paid, "commission": commission, "pct": pct,
+                "payout": fare - commission + ride.tip,
+                "steps": [
+                    ("Requested", ride.created_at),
+                    ("Driver accepted", ride.accepted_at),
+                    ("Trip started", ride.started_at),
+                    ("Cancelled" if ride.status == Ride.STATUS_CANCELLED else "Completed", ride.completed_at),
+                ],
+            }
+        return super().change_view(request, object_id, form_url, extra)
 
     @admin.display(description="Ride", ordering="id")
     def ride(self, obj):
