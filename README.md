@@ -151,9 +151,12 @@ minna-ride-app/lib/
 
 ## Before going live
 These are demo shortcuts and need replacing:
-- **Payments:** wallet top-up and card payments are simulated. Integrate Paystack or Flutterwave, and credit wallets only from their verified webhooks.
-- **SMS:** use Firebase phone auth or an SMS provider (e.g. Termii), and set `DEMO_OTP_ENABLED=0`.
+- **Payments:** wallet top-up and card/transfer payments are simulated. Integrate Paystack or Flutterwave, and credit wallets only from their verified webhooks. With `DJANGO_DEBUG=0` they are switched off (`DEMO_PAYMENTS_ENABLED`) until you do; cash and wallet payments keep working.
+- **Cash trips:** the driver keeps the cash, and their wallet is charged Minna Ride's commission (it can go negative: that's what they owe). Decide how drivers settle up, e.g. deducting it from card-trip earnings.
+- **SMS:** use Firebase phone auth or an SMS provider (e.g. Termii). With `DJANGO_DEBUG=0` the fixed demo code is off by default (`DEMO_OTP_ENABLED`) and codes are random; until an SMS provider is connected they only appear in the server log.
 - **Driver onboarding:** any user can switch to driver mode and gets a Keke profile automatically. Add driver vetting (documents, vehicle checks) and approval in admin.
 - **Live tracking:** demo drivers' movement is animated on the phone. For real drivers, the rider app polls the API every 3s; consider Firebase Realtime Database or WebSockets at scale.
-- **Server:** set `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0` and `DJANGO_ALLOWED_HOSTS`, use PostgreSQL, serve over HTTPS, and remove `usesCleartextTraffic` from the Android manifest.
+- **Server:** with `DJANGO_DEBUG=0` the API refuses to start until `DJANGO_SECRET_KEY` and `DJANGO_ALLOWED_HOSTS` are set, and turns on HTTPS-only cookies, HSTS and the HTTPS redirect. Set `DATABASE_URL=postgres://user:pass@host:5432/minnaride` (and `pip install psycopg`) to use PostgreSQL, `CORS_ALLOWED_ORIGINS` / `CSRF_TRUSTED_ORIGINS` for any web front end, run `python manage.py check --deploy`, and remove `usesCleartextTraffic` from the Android manifest.
+- **Login security:** a code stops working after 5 wrong tries, only the newest code is valid, and one number can request at most 5 codes per 15 minutes.
+- **Service area:** rides must start and end within 40 km of Minna (`SERVICE_RADIUS_KM` in `rides/pricing.py`).
 - Place coordinates are approximate; correct them in admin → *Places*.

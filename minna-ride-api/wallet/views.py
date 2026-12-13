@@ -1,3 +1,4 @@
+from django.conf import settings
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
@@ -14,6 +15,8 @@ def wallet_detail(request):
 def top_up(request):
     # Demo: credits immediately. In production, credit only from a verified
     # Paystack / Flutterwave webhook, never from the client's word.
+    if not settings.DEMO_PAYMENTS_ENABLED:
+        return Response({"detail": "Wallet top-ups aren't available yet."}, status=503)
     s = TopUpSerializer(data=request.data)
     s.is_valid(raise_exception=True)
     wallet = Wallet.for_user(request.user)

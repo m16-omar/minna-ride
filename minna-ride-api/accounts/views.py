@@ -1,6 +1,6 @@
 import logging
-import random
 import re
+import secrets
 from datetime import timedelta
 
 from django.conf import settings
@@ -19,6 +19,9 @@ from .serializers import FirebaseLoginSerializer, OTPRequestSerializer, OTPVerif
 
 log = logging.getLogger(__name__)
 OTP_TTL = timedelta(minutes=10)
+OTP_MAX_ATTEMPTS = 5          # wrong guesses before a code stops working
+OTP_MAX_SENDS = 5             # codes one number can request...
+OTP_SEND_WINDOW = timedelta(minutes=15)  # ...in this window (stops SMS flooding)
 
 
 class OTPThrottle(AnonRateThrottle):
@@ -70,11 +73,20 @@ def request_otp(request):
     if not phone:
         return Response({"detail": "Enter a valid Nigerian phone number."}, status=400)
 
-    code = settings.DEMO_OTP_CODE if settings.DEMO_OTP_ENABLED else f"{random.randint(0, 999999):06d}"
+    recent = PhoneOTP.objects.filter(phone=phone, created_at__gte=timezone.now() - OTP_SEND_WINDOW).count()
+    if recent >= OTP_MAX_SENDS:
+        return Response({"detail": "Too many codes requested. Please wait a few minutes and try again."}, status=429)
+
+    code = settings.DEMO_OTP_CODE if settings.DEMO_OTP_ENABLED else f"{secrets.randbelow(10**6):06d}"
+    # Only the newest code works: retire any earlier ones for this number.
+    PhoneOTP.objects.filter(phone=phone, used=False).update(used=True)
     PhoneOTP.objects.create(phone=phone, code=code)
     # No SMS provider is configured: the code goes to the server log. Swap
     # this for Termii / Twilio / Firebase when going live.
-    log.warning("OTP for %s is %s", phone, code)
+    if settings.DEMO_OTP_ENABLED:
+        log.warning("Demo OTP for %s is %s", phone, code)
+    else:
+        log.info("OTP issued for %s", phone)
     body = {"phone": phone, "detail": "OTP sent"}
     if settings.DEMO_OTP_ENABLED:
         body["demo_code"] = code
@@ -91,11 +103,17 @@ def verify_otp(request):
     if not phone:
         return Response({"detail": "Enter a valid Nigerian phone number."}, status=400)
 
-    otp = PhoneOTP.objects.filter(
-        phone=phone, code=s.validated_data["code"], used=False, created_at__gte=timezone.now() - OTP_TTL
-    ).first()
+    otp = PhoneOTP.objects.filter(phone=phone, used=False, created_at__gte=timezone.now() - OTP_TTL).first()
     if otp is None:
         return Response({"detail": "Wrong or expired code."}, status=400)
+    if not secrets.compare_digest(otp.code, s.validated_data["code"].strip()):
+        otp.attempts += 1
+        otp.used = otp.attempts >= OTP_MAX_ATTEMPTS
+        otp.save(update_fields=["attempts", "used"])
+        if otp.used:
+            return Response({"detail": "Too many wrong tries. Request a new code."}, status=400)
+        left = OTP_MAX_ATTEMPTS - otp.attempts
+        return Response({"detail": f"Wrong code. {left} {'try' if left == 1 else 'tries'} left."}, status=400)
     otp.used = True
     otp.save(update_fields=["used"])
 

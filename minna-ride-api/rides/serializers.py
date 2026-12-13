@@ -3,6 +3,7 @@ from rest_framework import serializers
 from accounts.serializers import DriverSerializer
 
 from .models import Place, PricingSettings, Ride, VehicleType
+from .pricing import SERVICE_RADIUS_KM, haversine_km, in_service_area
 
 
 class PlaceSerializer(serializers.ModelSerializer):
@@ -34,9 +35,23 @@ class LocationSerializer(serializers.Serializer):
     lng = serializers.FloatField(min_value=-180, max_value=180)
 
 
+def _check_trip(data):
+    p, d = data["pickup"], data["dropoff"]
+    for label, point in (("Pickup", p), ("Drop-off", d)):
+        if not in_service_area(point["lat"], point["lng"]):
+            raise serializers.ValidationError(
+                {"detail": f"{label} is outside our service area. Minna Ride covers {SERVICE_RADIUS_KM} km around Minna."})
+    if haversine_km(p["lat"], p["lng"], d["lat"], d["lng"]) < 0.1:
+        raise serializers.ValidationError({"detail": "Pickup and drop-off are the same place. Choose a different destination."})
+    return data
+
+
 class EstimateSerializer(serializers.Serializer):
     pickup = LocationSerializer()
     dropoff = LocationSerializer()
+
+    def validate(self, data):
+        return _check_trip(data)
 
 
 class RideRequestSerializer(serializers.Serializer):
@@ -44,6 +59,9 @@ class RideRequestSerializer(serializers.Serializer):
     dropoff = LocationSerializer()
     vehicle_type = serializers.SlugRelatedField(slug_field="code", queryset=VehicleType.objects.filter(is_active=True))
     payment_method = serializers.ChoiceField(choices=Ride.PAYMENT_CHOICES, default=Ride.PAY_CASH)
+
+    def validate(self, data):
+        return _check_trip(data)
 
 
 class RideSerializer(serializers.ModelSerializer):
@@ -72,9 +90,12 @@ class StatusUpdateSerializer(serializers.Serializer):
     ])
 
 
+MAX_TIP = 10000  # ₦; stops typos (and abuse) turning a tip into a fortune
+
+
 class PaySerializer(serializers.Serializer):
     payment_method = serializers.ChoiceField(choices=Ride.PAYMENT_CHOICES, required=False)
-    tip = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0, default=0)
+    tip = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0, max_value=MAX_TIP, default=0)
 
 
 class RateSerializer(serializers.Serializer):
@@ -84,5 +105,5 @@ class RateSerializer(serializers.Serializer):
 
 class DriverStatusSerializer(serializers.Serializer):
     online = serializers.BooleanField()
-    lat = serializers.FloatField(required=False)
-    lng = serializers.FloatField(required=False)
+    lat = serializers.FloatField(required=False, min_value=-90, max_value=90)
+    lng = serializers.FloatField(required=False, min_value=-180, max_value=180)

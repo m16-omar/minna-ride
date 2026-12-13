@@ -94,12 +94,29 @@ class RideFlowTests(TestCase):
                                     format="json").status_code, 403)
         for s in ("arrived", "in_progress", "completed"):
             driver.post(f"/api/rides/{ride['id']}/status/", {"status": s}, format="json")
-        rider.post(f"/api/rides/{ride['id']}/pay/", {"tip": 0}, format="json")
+        self.assertEqual(rider.post(f"/api/rides/{ride['id']}/pay/", {"tip": 0}, format="json").status_code, 200)
+        # Paying again is refused, so nothing is charged or credited twice.
+        self.assertEqual(rider.post(f"/api/rides/{ride['id']}/pay/", {"tip": 0}, format="json").status_code, 400)
 
+        fare = Decimal(ride["estimated_fare"])
+        commission = (fare * Decimal("0.15")).quantize(Decimal("0.01"))
         earnings = driver.get("/api/driver/earnings/").data
         self.assertEqual(earnings["today"]["trips"], 1)
-        expected = (Decimal(ride["estimated_fare"]) * Decimal("0.85")).quantize(Decimal("0.01"))
-        self.assertEqual(Decimal(earnings["wallet_balance"]), expected)
+        self.assertEqual(Decimal(earnings["today"]["net"]), fare - commission)
+        # Cash: the driver kept the fare, so their wallet shows the commission they owe.
+        self.assertEqual(Decimal(earnings["wallet_balance"]), -commission)
+
+        # A card trip: Minna Ride collects, the driver is credited their share plus the tip.
+        ride2 = rider.post("/api/rides/", {"pickup": BOSSO, "dropoff": TUNGA, "vehicle_type": "keke",
+                                           "payment_method": "card"}, format="json").data
+        driver.post(f"/api/rides/{ride2['id']}/accept/")
+        for s in ("arrived", "in_progress", "completed"):
+            driver.post(f"/api/rides/{ride2['id']}/status/", {"status": s}, format="json")
+        self.assertEqual(rider.post(f"/api/rides/{ride2['id']}/pay/", {"tip": 20000}, format="json").status_code, 400)
+        rider.post(f"/api/rides/{ride2['id']}/pay/", {"tip": 200}, format="json")
+        fare2 = Decimal(ride2["estimated_fare"])
+        share2 = fare2 - (fare2 * Decimal("0.15")).quantize(Decimal("0.01")) + 200
+        self.assertEqual(Decimal(driver.get("/api/driver/earnings/").data["wallet_balance"]), share2 - commission)
 
     def test_rider_cannot_see_other_riders_ride(self):
         a, _ = self.login()
@@ -173,3 +190,57 @@ class RideFlowTests(TestCase):
     def test_seed_is_idempotent(self):
         call_command("seed_demo", verbosity=0)
         self.assertEqual(User.objects.filter(role="driver", driver__is_demo=True).count(), 12)
+
+    def test_trips_must_be_in_minna(self):
+        c, _ = self.login()
+        lagos = {"name": "Lagos", "lat": 6.5244, "lng": 3.3792}
+        r = c.post("/api/rides/estimate/", {"pickup": TUNGA, "dropoff": lagos}, format="json")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("service area", str(r.data))
+        r = c.post("/api/rides/", {"pickup": TUNGA, "dropoff": TUNGA, "vehicle_type": "keke"}, format="json")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("same place", str(r.data))
+
+
+@override_settings(AUTO_MATCH_DELAY_SECONDS=0)
+class LoginSecurityTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def test_wrong_code_attempts_are_limited(self):
+        c = APIClient()
+        code = c.post("/api/auth/otp/request/", {"phone": "08031230000"}, format="json").data["demo_code"]
+        for left in (4, 3, 2, 1):
+            r = c.post("/api/auth/otp/verify/", {"phone": "08031230000", "code": "000000"}, format="json")
+            self.assertIn(f"{left} tr", r.data["detail"])
+        r = c.post("/api/auth/otp/verify/", {"phone": "08031230000", "code": "000000"}, format="json")
+        self.assertIn("Request a new code", r.data["detail"])
+        # Even the right code no longer works once the limit is hit.
+        r = c.post("/api/auth/otp/verify/", {"phone": "08031230000", "code": code}, format="json")
+        self.assertEqual(r.status_code, 400)
+
+    @override_settings(DEMO_OTP_ENABLED=False)
+    def test_only_newest_code_works_and_sends_are_limited(self):
+        from accounts.models import PhoneOTP
+        c = APIClient()
+        c.post("/api/auth/otp/request/", {"phone": "08031230001"}, format="json")
+        first = PhoneOTP.objects.filter(phone="+2348031230001").first().code
+        r = c.post("/api/auth/otp/request/", {"phone": "08031230001"}, format="json")
+        self.assertNotIn("demo_code", r.data)  # never sent to the client outside demo mode
+        newest = PhoneOTP.objects.filter(phone="+2348031230001").first().code
+        if first != newest:
+            r = c.post("/api/auth/otp/verify/", {"phone": "08031230001", "code": first}, format="json")
+            self.assertEqual(r.status_code, 400)
+        self.assertEqual(c.post("/api/auth/otp/verify/", {"phone": "08031230001", "code": newest},
+                                format="json").status_code, 201)
+        for _ in range(3):
+            c.post("/api/auth/otp/request/", {"phone": "08031230001"}, format="json")
+        self.assertEqual(c.post("/api/auth/otp/request/", {"phone": "08031230001"}, format="json").status_code, 429)
+
+    @override_settings(DEMO_PAYMENTS_ENABLED=False)
+    def test_payments_need_a_provider_outside_demo(self):
+        c = APIClient()
+        code = c.post("/api/auth/otp/request/", {"phone": "08031230002"}, format="json").data["demo_code"]
+        token = c.post("/api/auth/otp/verify/", {"phone": "08031230002", "code": code}, format="json").data["token"]
+        c.credentials(HTTP_AUTHORIZATION=f"Token {token}")
+        self.assertEqual(c.post("/api/wallet/topup/", {"amount": 5000}, format="json").status_code, 503)

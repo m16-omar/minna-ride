@@ -95,7 +95,9 @@ class _EarningsView extends StatelessWidget {
               children: [
                 _card('Today', naira(d.todayNet), '${d.todayTrips} trips'),
                 const SizedBox(width: 10),
-                _card('Wallet', naira(d.walletBalance), 'Cash out anytime'),
+                d.walletBalance < 0
+                    ? _card('You owe', naira(-d.walletBalance), 'Commission on cash trips')
+                    : _card('Wallet', naira(d.walletBalance), 'Cash out anytime'),
               ],
             ),
             const SizedBox(height: 24),

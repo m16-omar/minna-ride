@@ -2,7 +2,8 @@ import random
 from datetime import timedelta
 from decimal import Decimal
 
-from django.db.models import Count, Sum
+from django.db import transaction
+from django.db.models import Count, F, Sum
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from rest_framework import status
@@ -11,7 +12,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from accounts.models import DriverProfile, User
-from wallet.models import Transaction, Wallet
+from wallet.models import Wallet
 
 from . import services
 from .models import Place, PricingSettings, Ride, VehicleType
@@ -176,56 +177,45 @@ def update_status(request, pk):
     s = StatusUpdateSerializer(data=request.data)
     s.is_valid(raise_exception=True)
     new = s.validated_data["status"]
-    if ride.status not in ALLOWED_TRANSITIONS[new]:
-        return _bad(f"Cannot move a ride from '{ride.status}' to '{new}'.")
-
-    ride.status = new
-    now = timezone.now()
-    if new == Ride.STATUS_IN_PROGRESS:
-        ride.started_at = now
-    elif new == Ride.STATUS_COMPLETED:
-        ride.completed_at = now
-        ride.final_fare = ride.estimated_fare  # upfront pricing: the quote is the fare
-        ride.driver.total_trips += 1
-        ride.driver.save(update_fields=["total_trips"])
-        if ride.driver.is_demo and ride.rider_rating is None:
-            # Simulated drivers rate the rider too, so demo riders build up a real rating.
-            ride.rider_rating = random.choice([5, 5, 5, 4])
-    ride.save()
+    with transaction.atomic():
+        ride = Ride.objects.select_for_update().select_related("driver__user").get(pk=ride.pk)
+        if ride.status not in ALLOWED_TRANSITIONS[new]:
+            return _bad(f"Cannot move a ride from '{ride.status}' to '{new}'.")
+        ride.status = new
+        now = timezone.now()
+        if new == Ride.STATUS_IN_PROGRESS:
+            ride.started_at = now
+        elif new == Ride.STATUS_COMPLETED:
+            ride.completed_at = now
+            ride.final_fare = ride.estimated_fare  # upfront pricing: the quote is the fare
+            DriverProfile.objects.filter(pk=ride.driver_id).update(total_trips=F("total_trips") + 1)
+            if ride.driver.is_demo and ride.rider_rating is None:
+                # Simulated drivers rate the rider too, so demo riders build up a real rating.
+                ride.rider_rating = random.choice([5, 5, 5, 4])
+        ride.save()
     return Response(RideSerializer(ride).data)
 
 
 @api_view(["POST"])
 def pay_ride(request, pk):
-    ride = get_object_or_404(Ride.objects.select_related("driver__user"), pk=pk, rider=request.user)
-    if ride.status != Ride.STATUS_COMPLETED:
-        return _bad("You can pay once the trip is complete.")
-    if ride.is_paid:
-        return _bad("This ride is already paid.")
     s = PaySerializer(data=request.data)
     s.is_valid(raise_exception=True)
-    ride.payment_method = s.validated_data.get("payment_method", ride.payment_method)
-    ride.tip = s.validated_data["tip"]
-    fare = ride.final_fare or ride.estimated_fare
-
-    if ride.payment_method == Ride.PAY_WALLET:
-        try:
-            Wallet.for_user(request.user).debit(
-                fare + ride.tip, Transaction.KIND_RIDE, f"Ride to {ride.dropoff_name}", ride=ride
-            )
-        except ValueError as e:
-            return _bad(str(e))
-
-    if ride.driver is not None:
-        commission = PricingSettings.current().driver_commission_percent / Decimal(100)
-        earning = (fare * (1 - commission)).quantize(Decimal("0.01")) + ride.tip
-        Wallet.for_user(ride.driver.user).credit(
-            earning, Transaction.KIND_EARNING, f"Trip #{ride.pk}: {ride.pickup_name} → {ride.dropoff_name}", ride=ride
-        )
-
-    ride.is_paid = True
-    ride.save(update_fields=["payment_method", "tip", "is_paid"])
-    return Response(RideSerializer(ride).data)
+    try:
+        with transaction.atomic():
+            # Lock the ride so a double tap or a retried request can't pay twice.
+            ride = get_object_or_404(Ride.objects.select_for_update(), pk=pk, rider=request.user)
+            if ride.status != Ride.STATUS_COMPLETED:
+                return _bad("You can pay once the trip is complete.")
+            if ride.is_paid:
+                return _bad("This ride is already paid.")
+            ride.payment_method = s.validated_data.get("payment_method", ride.payment_method)
+            ride.tip = s.validated_data["tip"]
+            services.settle_payment(ride)
+            ride.is_paid = True
+            ride.save(update_fields=["payment_method", "tip", "is_paid"])
+    except ValueError as e:
+        return _bad(str(e))
+    return Response(RideSerializer(Ride.objects.select_related("driver__user", "vehicle_type").get(pk=ride.pk)).data)
 
 
 @api_view(["POST"])

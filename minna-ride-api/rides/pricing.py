@@ -10,6 +10,10 @@ from decimal import ROUND_CEILING, Decimal
 ROAD_FACTOR = 1.3
 MIN_DISTANCE_KM = 0.5
 
+# Minna Ride operates in and around Minna; trips must start and end within this radius.
+MINNA_CENTRE = (9.6139, 6.5569)
+SERVICE_RADIUS_KM = 40
+
 
 def haversine_km(lat1, lng1, lat2, lng2):
     r = 6371.0
@@ -40,3 +44,7 @@ def fare_for(pricing, vehicle_type, distance_km):
     raw = (pricing.base_fare + per_km * Decimal(str(distance_km))) * vehicle_type.class_multiplier * surge
     floor = pricing.minimum_fare * surge
     return round_up_to_50(max(raw, floor))
+
+
+def in_service_area(lat, lng):
+    return haversine_km(lat, lng, *MINNA_CENTRE) <= SERVICE_RADIUS_KM

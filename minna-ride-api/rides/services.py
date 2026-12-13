@@ -1,4 +1,5 @@
 from datetime import timedelta
+from decimal import Decimal
 
 from django.conf import settings
 from django.db import transaction
@@ -6,6 +7,7 @@ from django.db.models import Avg
 from django.utils import timezone
 
 from accounts.models import DriverProfile
+from wallet.models import Transaction, Wallet
 
 from .models import PricingSettings, Ride, VehicleType
 from .pricing import fare_for, haversine_km, road_distance_km, trip_minutes
@@ -107,3 +109,34 @@ def refresh_driver_rating(driver):
     if avg is not None:
         driver.rating = round(avg, 2)
         driver.save(update_fields=["rating"])
+
+
+def settle_payment(ride):
+    """
+    Move the money for a finished ride. Call inside a transaction with the ride locked.
+
+    - wallet: the rider's wallet pays fare + tip; the driver is credited their share + tip.
+    - card / transfer: Minna Ride receives the money; the driver is credited their share + tip.
+    - cash: the driver already holds fare + tip, so their wallet is charged the commission
+      they owe Minna Ride (it may go negative until they settle up).
+
+    Raises ValueError with a message for the rider when payment can't go ahead.
+    """
+    fare = ride.final_fare or ride.estimated_fare
+    commission = (fare * PricingSettings.current().driver_commission_percent / Decimal(100)).quantize(Decimal("0.01"))
+    trip = f"Trip #{ride.pk}: {ride.pickup_name} → {ride.dropoff_name}"
+
+    if ride.payment_method in (Ride.PAY_CARD, Ride.PAY_TRANSFER) and not settings.DEMO_PAYMENTS_ENABLED:
+        raise ValueError("Card and transfer payments aren't available yet. Please pay with cash or your wallet.")
+    if ride.payment_method == Ride.PAY_WALLET:
+        Wallet.for_user(ride.rider).debit(fare + ride.tip, Transaction.KIND_RIDE, f"Ride to {ride.dropoff_name}", ride=ride)
+
+    if ride.driver is None:
+        return
+    driver_wallet = Wallet.for_user(ride.driver.user)
+    if ride.payment_method == Ride.PAY_CASH:
+        if commission > 0:
+            driver_wallet.debit(commission, Transaction.KIND_COMMISSION, f"Commission on cash {trip}",
+                                ride=ride, allow_negative=True)
+    else:
+        driver_wallet.credit(fare - commission + ride.tip, Transaction.KIND_EARNING, trip, ride=ride)

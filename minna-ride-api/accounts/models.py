@@ -23,6 +23,7 @@ class PhoneOTP(models.Model):
     code = models.CharField(max_length=6)
     created_at = models.DateTimeField(auto_now_add=True)
     used = models.BooleanField(default=False)
+    attempts = models.PositiveSmallIntegerField(default=0, help_text="Wrong guesses so far.")
 
     class Meta:
         ordering = ["-created_at"]
