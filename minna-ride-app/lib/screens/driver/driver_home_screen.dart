@@ -72,27 +72,8 @@ class _DriverViewState extends State<_DriverView> {
   Future<void> _showSummary(Ride r) async {
     await showModalBottomSheet(
       context: context,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.check_circle_rounded, color: AppColors.green, size: 56),
-            const SizedBox(height: 8),
-            const Text('Trip completed', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 4),
-            Text('${r.pickup.name} → ${r.dropoff.name}', textAlign: TextAlign.center, style: const TextStyle(color: AppColors.grey600)),
-            const SizedBox(height: 16),
-            Text(naira(_d.netFor(r)), style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w900)),
-            Text('You earned · fare ${naira(r.fare)} − ${_d.app.pricing.commissionPercent.round()}% commission',
-                style: const TextStyle(color: AppColors.grey600, fontSize: 13)),
-            const SizedBox(height: 6),
-            Text('Collect: ${r.paymentMethod.label}', style: const TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 20),
-            PrimaryButton(label: 'Find next ride', onPressed: () => Navigator.pop(ctx)),
-          ],
-        ),
-      ),
+      isScrollControlled: true,
+      builder: (_) => _TripDoneSheet(ride: r, driver: _d),
     );
     _d.dismissSummary();
   }
@@ -412,6 +393,65 @@ class _JobSheet extends StatelessWidget {
             onPressed: onAction,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Earnings for the finished trip, plus a quick rating of the rider.
+class _TripDoneSheet extends StatefulWidget {
+  const _TripDoneSheet({required this.ride, required this.driver});
+  final Ride ride;
+  final DriverController driver;
+
+  @override
+  State<_TripDoneSheet> createState() => _TripDoneSheetState();
+}
+
+class _TripDoneSheetState extends State<_TripDoneSheet> {
+  int _stars = 0;
+  bool _sending = false;
+
+  Future<void> _done() async {
+    if (_stars > 0) {
+      setState(() => _sending = true);
+      try {
+        await widget.driver.rateRider(widget.ride, _stars);
+      } catch (_) {/* rating is optional; never block the next ride */}
+    }
+    if (mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.ride;
+    final d = widget.driver;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.check_circle_rounded, color: AppColors.green, size: 56),
+            const SizedBox(height: 8),
+            const Text('Trip completed', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            Text('${r.pickup.name} → ${r.dropoff.name}', textAlign: TextAlign.center, style: const TextStyle(color: AppColors.grey600)),
+            const SizedBox(height: 16),
+            Text(naira(d.netFor(r)), style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w900)),
+            Text('You earned · fare ${naira(r.fare)} − ${d.app.pricing.commissionPercent.round()}% commission',
+                style: const TextStyle(color: AppColors.grey600, fontSize: 13)),
+            const SizedBox(height: 6),
+            Text('Collect: ${r.paymentMethod.label}', style: const TextStyle(fontWeight: FontWeight.w700)),
+            const Divider(height: 32),
+            Text('How was ${r.riderName.isEmpty ? 'your rider' : r.riderName.split(' ').first}?',
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            RatingStars(value: _stars, size: 36, onChanged: (v) => setState(() => _stars = v)),
+            const SizedBox(height: 20),
+            PrimaryButton(label: _stars > 0 ? 'Submit & find next ride' : 'Find next ride', loading: _sending, onPressed: _done),
+          ],
+        ),
       ),
     );
   }

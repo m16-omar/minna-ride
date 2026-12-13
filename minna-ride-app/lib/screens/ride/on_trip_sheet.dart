@@ -44,7 +44,7 @@ class OnTripSheet extends StatelessWidget {
                 ),
               ),
               GestureDetector(
-                onTap: () => showSosSheet(context, onShare: share),
+                onTap: () => showSosSheet(context, onShare: share, rideId: r.ride?.isLocal == false ? r.ride!.id : null, driver: d, destination: r.dropoff!.name),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(color: AppColors.red, borderRadius: BorderRadius.circular(14)),

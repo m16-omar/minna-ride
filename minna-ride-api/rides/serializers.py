@@ -61,7 +61,7 @@ class RideSerializer(serializers.ModelSerializer):
             "id", "status", "status_label", "vehicle_type", "vehicle_name", "driver", "rider_name", "rider_phone",
             "pickup_name", "pickup_lat", "pickup_lng", "dropoff_name", "dropoff_lat", "dropoff_lng",
             "distance_km", "duration_min", "surge_multiplier", "estimated_fare", "final_fare", "tip", "total_paid",
-            "payment_method", "is_paid", "rating", "rating_comment",
+            "payment_method", "is_paid", "rating", "rating_comment", "rider_rating",
             "created_at", "accepted_at", "started_at", "completed_at",
         ]
 

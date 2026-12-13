@@ -1,3 +1,4 @@
+import random
 from datetime import timedelta
 from decimal import Decimal
 
@@ -36,6 +37,10 @@ ENDPOINTS = [
     ("GET", "/api/rides/<id>/", "Ride status and assigned driver"),
     ("POST", "/api/rides/<id>/pay/", "Pay for a completed ride (with tip)"),
     ("POST", "/api/rides/<id>/rate/", "Rate the driver"),
+    ("POST", "/api/rides/<id>/rate-rider/", "Driver rates the rider"),
+    ("GET/POST", "/api/safety/contacts/", "Emergency contacts"),
+    ("POST", "/api/safety/sos/", "Raise an SOS alert"),
+    ("GET/POST", "/api/support/tickets/", "Report a problem, see replies"),
     ("POST", "/api/driver/status/", "Driver goes online / offline"),
     ("GET", "/api/driver/requests/", "Open ride requests for a driver"),
     ("GET", "/api/driver/earnings/", "Driver earnings summary"),
@@ -183,6 +188,9 @@ def update_status(request, pk):
         ride.final_fare = ride.estimated_fare  # upfront pricing: the quote is the fare
         ride.driver.total_trips += 1
         ride.driver.save(update_fields=["total_trips"])
+        if ride.driver.is_demo and ride.rider_rating is None:
+            # Simulated drivers rate the rider too, so demo riders build up a real rating.
+            ride.rider_rating = random.choice([5, 5, 5, 4])
     ride.save()
     return Response(RideSerializer(ride).data)
 
@@ -232,6 +240,22 @@ def rate_ride(request, pk):
     ride.save(update_fields=["rating", "rating_comment"])
     if ride.driver:
         services.refresh_driver_rating(ride.driver)
+    return Response(RideSerializer(ride).data)
+
+
+@api_view(["POST"])
+def rate_rider(request, pk):
+    """The driver rates the rider after the trip."""
+    driver = getattr(request.user, "driver", None)
+    ride = get_object_or_404(Ride, pk=pk)
+    if driver is None or ride.driver_id != driver.pk:
+        return _bad("Only the driver of this ride can rate the rider.", 403)
+    if ride.status != Ride.STATUS_COMPLETED:
+        return _bad("You can rate once the trip is complete.")
+    s = RateSerializer(data=request.data)
+    s.is_valid(raise_exception=True)
+    ride.rider_rating = s.validated_data["stars"]
+    ride.save(update_fields=["rider_rating"])
     return Response(RideSerializer(ride).data)
 
 

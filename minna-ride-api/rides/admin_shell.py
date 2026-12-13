@@ -6,6 +6,7 @@ for signed-in staff, so the API and status page are unaffected.
 from django.urls import NoReverseMatch, reverse
 
 from accounts.models import DriverProfile
+from support.models import SafetyAlert, SupportTicket
 
 from .models import PricingSettings, Ride
 
@@ -25,6 +26,10 @@ NAV = [
         ("Drivers", "car", "admin:accounts_driverprofile_changelist", None, "", "accounts.view_driverprofile", "online"),
         ("Riders", "users", "admin:accounts_user_changelist", None, "role__exact=rider&is_staff__exact=0", "accounts.view_user", None),
         ("Team", "shield", "admin:accounts_user_changelist", None, "is_staff__exact=1", "accounts.view_user", None),
+    ]),
+    ("Safety & help", [
+        ("SOS alerts", "siren", "admin:support_safetyalert_changelist", None, "", "support.view_safetyalert", "sos"),
+        ("Help requests", "help", "admin:support_supportticket_changelist", None, "", "support.view_supportticket", "tickets"),
     ]),
     ("Money", [
         ("Wallets", "wallet", "admin:wallet_wallet_changelist", None, "", "wallet.view_wallet", None),
@@ -61,6 +66,8 @@ def admin_shell(request):
         "active": active.count(),
         "searching": active.filter(status=Ride.STATUS_SEARCHING).count(),
         "online": DriverProfile.objects.filter(is_online=True).count(),
+        "sos": SafetyAlert.objects.filter(resolved=False).count(),
+        "tickets": SupportTicket.objects.filter(status=SupportTicket.STATUS_OPEN).count(),
     }
 
     sections = []
@@ -84,4 +91,5 @@ def admin_shell(request):
         if links:
             sections.append({"title": title, "links": links})
 
-    return {"mr_nav": sections, "mr_counts": counts, "mr_pricing": PricingSettings.current()}
+    latest_sos = SafetyAlert.objects.filter(resolved=False).select_related("user").order_by("-created_at").first()
+    return {"mr_nav": sections, "mr_counts": counts, "mr_pricing": PricingSettings.current(), "mr_sos": latest_sos}

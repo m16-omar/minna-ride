@@ -1,10 +1,14 @@
 class AppUser {
-  const AppUser({required this.phone, this.id, this.name = '', this.email = ''});
+  const AppUser({required this.phone, this.id, this.name = '', this.email = '', this.rating, this.ratingCount = 0});
 
   final int? id;
   final String phone;
   final String name;
   final String email;
+
+  /// Average of the stars drivers gave this rider; null until the first rated trip.
+  final double? rating;
+  final int ratingCount;
 
   bool get hasProfile => name.trim().isNotEmpty;
   String get firstName => name.trim().isEmpty ? 'there' : name.trim().split(' ').first;
@@ -19,13 +23,28 @@ class AppUser {
   factory AppUser.fromJson(Map<String, dynamic> j) {
     final hasParts = j.containsKey('first_name') || j.containsKey('last_name');
     final name = hasParts ? '${j['first_name'] ?? ''} ${j['last_name'] ?? ''}'.trim() : (j['name'] ?? '') as String;
-    return AppUser(id: j['id'], phone: j['phone'] ?? '', name: name, email: j['email'] ?? '');
+    final r = j['rating'];
+    return AppUser(
+      id: j['id'],
+      phone: j['phone'] ?? '',
+      name: name,
+      email: j['email'] ?? '',
+      rating: r == null ? null : double.tryParse('$r'),
+      ratingCount: (j['rating_count'] as num?)?.toInt() ?? 0,
+    );
   }
 
-  Map<String, dynamic> toJson() => {'id': id, 'phone': phone, 'name': name, 'email': email};
+  Map<String, dynamic> toJson() =>
+      {'id': id, 'phone': phone, 'name': name, 'email': email, 'rating': rating, 'rating_count': ratingCount};
 
-  AppUser copyWith({String? name, String? email}) =>
-      AppUser(id: id, phone: phone, name: name ?? this.name, email: email ?? this.email);
+  AppUser copyWith({String? name, String? email, double? rating, int? ratingCount}) => AppUser(
+        id: id,
+        phone: phone,
+        name: name ?? this.name,
+        email: email ?? this.email,
+        rating: rating ?? this.rating,
+        ratingCount: ratingCount ?? this.ratingCount,
+      );
 }
 
 class WalletTxn {

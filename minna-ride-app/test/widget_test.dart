@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:minna_ride/data/dummy_data.dart';
+import 'package:minna_ride/models/support.dart';
 import 'package:minna_ride/models/user.dart';
 import 'package:minna_ride/services/auth_service.dart';
 import 'package:minna_ride/services/pricing.dart';
@@ -49,5 +50,29 @@ void main() {
     final named = AppUser.fromJson({'phone': 'x', 'name': 'x', 'first_name': 'Amina', 'last_name': 'Usman'});
     expect(named.name, 'Amina Usman');
     expect(AppUser.fromJson({'phone': 'x', 'name': 'Saved Local'}).name, 'Saved Local');
+  });
+
+  test('rider rating comes from the API and survives saving', () {
+    final fresh = AppUser.fromJson({'phone': '+2348031112222', 'first_name': 'Amina', 'rating': null, 'rating_count': 0});
+    expect(fresh.rating, isNull);
+    final rated = AppUser.fromJson({'phone': '+2348031112222', 'first_name': 'Amina', 'rating': 4.67, 'rating_count': 3});
+    expect(rated.rating, 4.67);
+    expect(rated.ratingCount, 3);
+    final saved = AppUser.fromJson(rated.toJson());
+    expect((saved.rating, saved.ratingCount), (4.67, 3));
+    expect(rated.copyWith(name: 'Amina U').rating, 4.67);
+  });
+
+  test('support tickets and contacts read the API shape', () {
+    final t = SupportTicket.fromJson({
+      'id': 7, 'ride': 12, 'ride_summary': '#12 Tunga → Bosso', 'category': 'lost_item',
+      'message': 'Left my bag', 'status': 'resolved', 'reply': 'Driver has it', 'created_at': '2026-12-08T10:00:00Z',
+    });
+    expect(t.categoryLabel, 'Lost item');
+    expect(t.isOpen, isFalse);
+    expect(SupportTicket.fromJson(t.toJson()).reply, 'Driver has it');
+    expect(SupportTicket.fromJson({'category': 'nope', 'message': 'x'}).categoryLabel, 'Something else');
+    final c = EmergencyContact.fromJson({'id': 3, 'name': 'Mum', 'phone': '+2348032223333'});
+    expect(EmergencyContact.fromJson(c.toJson()).phone, '+2348032223333');
   });
 }

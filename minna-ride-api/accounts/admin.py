@@ -1,6 +1,6 @@
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from django.db.models import Count, Max, Q, Sum
+from django.db.models import Avg, Count, Max, Q, Sum
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html
@@ -8,6 +8,7 @@ from django.utils.timesince import timesince
 
 from rides.admin_ui import mini_table, money, naira, person, pill, stack
 from rides.models import PricingSettings, Ride
+from support.admin import EmergencyContactInline
 
 from .models import DriverProfile, PhoneOTP, User
 
@@ -30,7 +31,7 @@ def _ride_rows(rides):
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
-    list_display = ("who", "role_pill", "trips", "wallet_balance", "last_ride", "date_joined")
+    list_display = ("who", "role_pill", "trips", "rider_stars", "wallet_balance", "last_ride", "date_joined")
     list_display_links = ("who",)
     list_filter = ("role", "is_staff", "is_active")
     search_fields = ("username", "phone", "first_name", "last_name", "email")
@@ -44,10 +45,15 @@ class UserAdmin(BaseUserAdmin):
                           "classes": ("collapse",)}),
     )
     readonly_fields = ("ride_history", "wallet_summary", "last_login", "date_joined")
+    inlines = [EmergencyContactInline]
+
+    def get_inlines(self, request, obj):
+        return self.inlines if obj else []
 
     def get_queryset(self, request):
         return super().get_queryset(request).select_related("wallet").annotate(
-            n_rides=Count("rides", distinct=True), last_ride_at=Max("rides__created_at"))
+            n_rides=Count("rides", distinct=True), last_ride_at=Max("rides__created_at"),
+            rider_avg=Avg("rides__rider_rating"))
 
     @admin.display(description="Person", ordering="first_name")
     def who(self, obj):
@@ -64,6 +70,12 @@ class UserAdmin(BaseUserAdmin):
     @admin.display(description="Rides", ordering="n_rides")
     def trips(self, obj):
         return obj.n_rides
+
+    @admin.display(description="Rating", ordering="rider_avg")
+    def rider_stars(self, obj):
+        if obj.rider_avg is None:
+            return "–"
+        return format_html('<span class="mr-star">★</span> {}', f"{obj.rider_avg:.2f}")
 
     @admin.display(description="Wallet", ordering="wallet__balance")
     def wallet_balance(self, obj):

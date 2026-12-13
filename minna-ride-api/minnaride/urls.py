@@ -4,6 +4,7 @@ from django.urls import path
 from accounts import views as accounts
 from rides import admin as rides_admin
 from rides import views as rides
+from support import views as support
 from wallet import views as wallet
 
 admin.site.site_header = "Minna Ride Admin"
@@ -31,6 +32,7 @@ urlpatterns = [
     path("api/rides/<int:pk>/status/", rides.update_status),
     path("api/rides/<int:pk>/pay/", rides.pay_ride),
     path("api/rides/<int:pk>/rate/", rides.rate_ride),
+    path("api/rides/<int:pk>/rate-rider/", rides.rate_rider),
     path("api/rides/<int:pk>/accept/", rides.accept_ride),
     path("api/rides/<int:pk>/reject/", rides.reject_ride),
 
@@ -40,4 +42,9 @@ urlpatterns = [
 
     path("api/wallet/", wallet.wallet_detail),
     path("api/wallet/topup/", wallet.top_up),
+
+    path("api/safety/contacts/", support.contacts),
+    path("api/safety/contacts/<int:pk>/", support.contact_detail),
+    path("api/safety/sos/", support.sos),
+    path("api/support/tickets/", support.tickets),
 ]

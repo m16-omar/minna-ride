@@ -11,7 +11,10 @@ import 'screens/home/home_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/profile/wallet_screen.dart';
+import 'screens/safety/safety_screen.dart';
 import 'screens/splash_screen.dart';
+import 'screens/support/help_screen.dart';
+import 'screens/support/report_problem_screen.dart';
 import 'services/auth_service.dart';
 
 class Routes {
@@ -26,6 +29,9 @@ class Routes {
   static const profile = '/profile';
   static const driver = '/driver';
   static const earnings = '/earnings';
+  static const safety = '/safety';
+  static const help = '/help';
+  static const report = '/report';
 }
 
 class MinnaRideApp extends StatelessWidget {
@@ -50,6 +56,9 @@ class MinnaRideApp extends StatelessWidget {
           Routes.profile => const ProfileScreen(),
           Routes.driver => const DriverHomeScreen(),
           Routes.earnings => const DriverEarningsScreen(),
+          Routes.safety => const SafetyScreen(),
+          Routes.help => const HelpScreen(),
+          Routes.report => ReportProblemScreen(args: s.arguments as ReportArgs? ?? const ReportArgs()),
           _ => const SplashScreen(),
         };
         return PageRouteBuilder(

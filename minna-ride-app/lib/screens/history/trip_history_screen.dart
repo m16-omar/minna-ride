@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../app.dart';
 import '../../config/formatters.dart';
 import '../../config/theme.dart';
 import '../../models/ride.dart';
@@ -8,6 +9,7 @@ import '../../state/app_state.dart';
 import '../../widgets/common.dart';
 import '../../widgets/payment_selector.dart';
 import '../../widgets/ride_option_card.dart';
+import '../support/report_problem_screen.dart';
 
 class TripHistoryScreen extends StatelessWidget {
   const TripHistoryScreen({super.key});
@@ -71,15 +73,17 @@ class _TripTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cancelled = ride.status == RideStatus.cancelled;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.grey200),
-      ),
-      child: Column(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: AppColors.grey200)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => _showTripHelp(context, ride),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
         children: [
           Row(
             children: [
@@ -119,7 +123,51 @@ class _TripTile extends StatelessWidget {
             ],
           ),
         ],
+            ),
+          ),
+        ),
       ),
     );
   }
+
+  static Future<void> _showTripHelp(BuildContext context, Ride ride) => showModalBottomSheet(
+        context: context,
+        builder: (ctx) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${ride.pickup.name} → ${ride.dropoff.name}',
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                      Text('${shortDate(ride.createdAt)} · ${ride.vehicleName} · ${naira(ride.total)}',
+                          style: const TextStyle(color: AppColors.grey600)),
+                    ],
+                  ),
+                ),
+                for (final (icon, label, category) in const [
+                  (Icons.flag_rounded, 'Report a problem with this trip', 'ride'),
+                  (Icons.payments_rounded, 'Question about the fare', 'payment'),
+                  (Icons.backpack_rounded, 'I left something in the car', 'lost_item'),
+                ])
+                  ListTile(
+                    leading: Icon(icon, color: AppColors.black),
+                    title: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      Navigator.pushNamed(context, Routes.report, arguments: ReportArgs(ride: ride, category: category));
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
 }

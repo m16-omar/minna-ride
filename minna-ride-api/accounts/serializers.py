@@ -6,11 +6,29 @@ from .models import DriverProfile, User
 class UserSerializer(serializers.ModelSerializer):
     name = serializers.CharField(source="display_name", read_only=True)
     is_driver = serializers.SerializerMethodField()
+    rating = serializers.SerializerMethodField()
+    rating_count = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ["id", "phone", "name", "first_name", "last_name", "email", "role", "photo_url", "is_driver"]
-        read_only_fields = ["id", "phone", "role", "is_driver"]
+        fields = ["id", "phone", "name", "first_name", "last_name", "email", "role", "photo_url", "is_driver",
+                  "rating", "rating_count"]
+        read_only_fields = ["id", "phone", "role", "is_driver", "rating", "rating_count"]
+
+    def _rider_ratings(self, obj):
+        if not hasattr(obj, "_mr_ratings"):
+            from django.db.models import Avg, Count
+            obj._mr_ratings = obj.rides.filter(rider_rating__isnull=False).aggregate(
+                avg=Avg("rider_rating"), n=Count("id"))
+        return obj._mr_ratings
+
+    def get_rating(self, obj):
+        """The rider's average rating from drivers, or None before their first rated trip."""
+        avg = self._rider_ratings(obj)["avg"]
+        return round(avg, 2) if avg is not None else None
+
+    def get_rating_count(self, obj):
+        return self._rider_ratings(obj)["n"]
 
     def get_is_driver(self, obj):
         return hasattr(obj, "driver")

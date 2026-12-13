@@ -42,9 +42,15 @@ class AppDrawer extends StatelessWidget {
                           Text(u?.name ?? '', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                           Text(u?.phone ?? '', style: const TextStyle(color: AppColors.grey600)),
                           const SizedBox(height: 2),
-                          const Row(children: [
-                            Icon(Icons.star_rounded, size: 16, color: AppColors.amber),
-                            Text(' 4.9', style: TextStyle(fontWeight: FontWeight.w700)),
+                          Row(children: [
+                            const Icon(Icons.star_rounded, size: 16, color: AppColors.amber),
+                            Text(
+                              u?.rating == null ? ' New rider' : ' ${u!.rating!.toStringAsFixed(2)}',
+                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                            if (u?.rating != null)
+                              Text(' · ${u!.ratingCount} ${u.ratingCount == 1 ? 'rating' : 'ratings'}',
+                                  style: const TextStyle(color: AppColors.grey600, fontSize: 12.5)),
                           ]),
                         ],
                       ),
@@ -77,10 +83,8 @@ class AppDrawer extends StatelessWidget {
             ] else
               _item(Icons.bar_chart_rounded, 'Earnings', () => go(Routes.earnings)),
             _item(Icons.person_outline_rounded, 'Profile', () => go(Routes.profile)),
-            _item(Icons.support_agent_rounded, 'Help & Support', () {
-              Navigator.pop(context);
-              showSnack(context, 'Support: help@minnaride.ng · +234 800 000 0000');
-            }),
+            _item(Icons.shield_outlined, 'Safety', () => go(Routes.safety)),
+            _item(Icons.support_agent_rounded, 'Help & Support', () => go(Routes.help)),
             const Spacer(),
             Padding(
               padding: const EdgeInsets.all(16),

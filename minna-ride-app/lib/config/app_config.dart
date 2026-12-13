@@ -26,5 +26,7 @@ class AppConfig {
   static const demoTripSeconds = 28;
 
   static const supportPhone = '+2348000000000';
+  static const supportEmail = 'help@minnaride.ng';
+  static const supportWhatsApp = '2348000000000'; // wa.me number, no plus sign
   static const emergencyNumber = '112';
 }

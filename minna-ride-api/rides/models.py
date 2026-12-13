@@ -135,6 +135,9 @@ class Ride(models.Model):
 
     rating = models.PositiveSmallIntegerField(null=True, blank=True)
     rating_comment = models.CharField(max_length=255, blank=True)
+    rider_rating = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="How the driver rated the rider (1-5)."
+    )
 
     rejected_by = models.ManyToManyField("accounts.DriverProfile", blank=True, related_name="+")
 

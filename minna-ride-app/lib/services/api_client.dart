@@ -36,6 +36,9 @@ class ApiClient {
   Future<dynamic> patch(String path, Map<String, dynamic> body) async =>
       _handle(await http.patch(_uri(path), headers: _headers, body: jsonEncode(body)).timeout(_timeout));
 
+  Future<dynamic> delete(String path) async =>
+      _handle(await http.delete(_uri(path), headers: _headers).timeout(_timeout));
+
   dynamic _handle(http.Response res) {
     final text = utf8.decode(res.bodyBytes);
     final data = text.isEmpty ? null : jsonDecode(text);

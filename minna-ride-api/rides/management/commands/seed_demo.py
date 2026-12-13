@@ -15,6 +15,7 @@ from django.utils import timezone
 from accounts.models import DriverProfile, User
 from rides.models import Place, PricingSettings, Ride, VehicleType
 from rides.pricing import fare_for, road_distance_km, trip_minutes
+from support.models import SafetyAlert, SupportTicket
 from wallet.models import Transaction, Wallet
 
 # Approximate coordinates for well-known Minna areas.
@@ -131,13 +132,15 @@ class Command(BaseCommand):
                     distance_km=km, duration_min=trip_minutes(km, vt.avg_speed_kmh),
                     estimated_fare=fare, final_fare=fare, tip=random.choice([0, 0, 100, 200]),
                     payment_method=random.choice(["cash", "transfer", "card"]), is_paid=True,
-                    rating=random.choice([4, 5, 5]), accepted_at=when, started_at=when, completed_at=when,
+                    rating=random.choice([4, 5, 5]), rider_rating=random.choice([4, 5, 5, 5]),
+                    accepted_at=when, started_at=when, completed_at=when,
                 )
             # auto_now_add ignores the value passed in, so backdate afterwards.
             for ride in rider.rides.all():
                 Ride.objects.filter(pk=ride.pk).update(created_at=ride.completed_at)
 
         self._seed_city_activity(drivers, vtypes, pricing)
+        self._seed_support()
 
         if not User.objects.filter(username="admin").exists():
             User.objects.create_superuser("admin", "admin@minnaride.local", "admin12345")
@@ -188,7 +191,38 @@ class Command(BaseCommand):
                     tip=0 if cancelled else random.choice([0, 0, 0, 100, 200, 500]),
                     payment_method=random.choice(["cash", "cash", "transfer", "card", "wallet"]),
                     is_paid=not cancelled, rating=None if cancelled else random.choice([4, 5, 5, 5]),
+                    rider_rating=None if cancelled else random.choice([4, 5, 5, 5, 3]),
                     accepted_at=None if cancelled else when, started_at=None if cancelled else when,
                     completed_at=None if cancelled else when,
                 )
                 Ride.objects.filter(pk=ride.pk).update(created_at=when)
+
+    def _seed_support(self):
+        """A few help requests and a past SOS, so the admin's Safety & help pages have something to show."""
+        # Older demo databases predate rider ratings: give their finished rides one.
+        for ride in Ride.objects.filter(status=Ride.STATUS_COMPLETED, rider_rating__isnull=True, driver__is_demo=True):
+            Ride.objects.filter(pk=ride.pk).update(rider_rating=random.choice([4, 5, 5, 5]))
+        if SupportTicket.objects.exists():
+            return
+        rider = User.objects.filter(phone=DEMO_RIDER_PHONE).first()
+        others = list(User.objects.filter(phone__startswith="+2348110000"))
+        if not rider or not others:
+            return
+        ride = rider.rides.filter(status=Ride.STATUS_COMPLETED).first()
+        SupportTicket.objects.create(
+            user=rider, ride=ride, category="lost_item",
+            message="I left a black umbrella in the back seat after my trip. Can the driver keep it for me?",
+            status=SupportTicket.STATUS_RESOLVED,
+            reply="We reached your driver and they have the umbrella. They'll call you to arrange a drop-off.",
+        )
+        SupportTicket.objects.create(
+            user=others[0], ride=others[0].rides.filter(status=Ride.STATUS_COMPLETED).first(), category="payment",
+            message="I paid by transfer but the app still showed the ride as unpaid for a while.",
+        )
+        SupportTicket.objects.create(
+            user=others[1 % len(others)], category="account",
+            message="How do I change the phone number on my account? I have a new SIM.",
+        )
+        alert = SafetyAlert.objects.create(user=others[2 % len(others)], lat=9.6139, lng=6.5569, resolved=True,
+                                           resolved_at=timezone.now(), notes="Rider pressed SOS by mistake; confirmed safe by phone.")
+        SafetyAlert.objects.filter(pk=alert.pk).update(created_at=timezone.now() - timedelta(days=2))

@@ -25,6 +25,9 @@ class LocationService {
     return list.first;
   }
 
+  /// The device's position, or null when location is off or not allowed.
+  static Future<LatLng?> currentLatLng() => _position();
+
   static Future<bool> hasPermission() async {
     final p = await Geolocator.checkPermission();
     return p == LocationPermission.always || p == LocationPermission.whileInUse;

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/dummy_data.dart';
 import '../models/place.dart';
 import '../models/ride.dart';
+import '../models/support.dart';
 import '../models/user.dart';
 import '../models/vehicle.dart';
 import '../services/api_client.dart';
@@ -37,6 +38,8 @@ class AppState extends ChangeNotifier {
   double walletBalance = 0;
   List<WalletTxn> transactions = [];
   List<Ride> history = [];
+  List<EmergencyContact> contacts = [];
+  List<SupportTicket> tickets = [];
 
   /// Live data only when the server is up and we hold a token for it.
   bool get useApi => backendOnline && token != null;
@@ -110,6 +113,8 @@ class AppState extends ChangeNotifier {
     driverMode = false;
     await _prefs.remove('token');
     await _prefs.remove('user');
+    contacts = [];
+    tickets = [];
     await _prefs.setBool('driver_mode', false);
     notifyListeners();
   }
@@ -121,7 +126,17 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> refreshAll() async {
-    await Future.wait([refreshWallet(), refreshHistory()]);
+    await Future.wait([refreshMe(), refreshWallet(), refreshHistory(), refreshContacts(), refreshTickets()]);
+  }
+
+  /// Latest profile from the server, including the rating drivers gave this rider.
+  Future<void> refreshMe() async {
+    if (!useApi) return;
+    try {
+      user = AppUser.fromJson(await api.get('me/'));
+      await _saveUser();
+      notifyListeners();
+    } catch (_) {/* keep the saved copy */}
   }
 
   // --- Wallet ------------------------------------------------------------------
@@ -209,6 +224,95 @@ class AppState extends ChangeNotifier {
     _prefs.setString('offline_history', jsonEncode(history.map((r) => r.toJson()).toList()));
     if (ride.paymentMethod == PaymentMethod.wallet) {
       _offlineTxn(-ride.total, 'ride', 'Ride to ${ride.dropoff.name}');
+    }
+    notifyListeners();
+  }
+
+  // --- Safety ----------------------------------------------------------------------
+
+  static const maxContacts = 5;
+
+  Future<void> refreshContacts() async {
+    if (useApi) {
+      try {
+        contacts = (await api.get('safety/contacts/') as List).map((j) => EmergencyContact.fromJson(j)).toList();
+        notifyListeners();
+        return;
+      } catch (_) {}
+    }
+    final raw = _prefs.getString('offline_contacts');
+    contacts = raw == null ? [] : (jsonDecode(raw) as List).map((j) => EmergencyContact.fromJson(j)).toList();
+    notifyListeners();
+  }
+
+  /// Saves a contact. Throws ApiException with a readable message when it is refused.
+  Future<void> addContact(String name, String phone) async {
+    if (contacts.length >= maxContacts) throw ApiException('You can save up to $maxContacts emergency contacts.');
+    if (useApi) {
+      final j = await api.post('safety/contacts/', {'name': name, 'phone': phone});
+      contacts = [...contacts, EmergencyContact.fromJson(j)];
+    } else {
+      if (contacts.any((c) => c.phone == phone)) throw ApiException('That number is already one of your contacts.');
+      contacts = [...contacts, EmergencyContact(name: name, phone: phone)];
+      _saveOfflineContacts();
+    }
+    notifyListeners();
+  }
+
+  Future<void> removeContact(EmergencyContact c) async {
+    if (useApi && c.id != null) await api.delete('safety/contacts/${c.id}/');
+    contacts = contacts.where((x) => !identical(x, c) && (c.id == null || x.id != c.id)).toList();
+    if (!useApi) _saveOfflineContacts();
+    notifyListeners();
+  }
+
+  void _saveOfflineContacts() =>
+      _prefs.setString('offline_contacts', jsonEncode(contacts.map((c) => c.toJson()).toList()));
+
+  /// Tells the Minna Ride safety team. Returns true when the server got it;
+  /// the caller still texts the contacts and offers to call 112 either way.
+  Future<bool> sendSos({int? rideId, double? lat, double? lng}) async {
+    if (!useApi) return false;
+    try {
+      await api.post('safety/sos/', {'ride_id': rideId, 'lat': lat, 'lng': lng});
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // --- Help & support -------------------------------------------------------------
+
+  Future<void> refreshTickets() async {
+    if (useApi) {
+      try {
+        tickets = (await api.get('support/tickets/') as List).map((j) => SupportTicket.fromJson(j)).toList();
+        notifyListeners();
+        return;
+      } catch (_) {}
+    }
+    final raw = _prefs.getString('offline_tickets');
+    tickets = raw == null ? [] : (jsonDecode(raw) as List).map((j) => SupportTicket.fromJson(j)).toList();
+    notifyListeners();
+  }
+
+  Future<void> submitTicket({required String category, required String message, Ride? ride}) async {
+    final rideId = ride != null && !ride.isLocal ? ride.id : null;
+    if (useApi) {
+      final j = await api.post('support/tickets/', {'category': category, 'message': message, 'ride': rideId});
+      tickets = [SupportTicket.fromJson(j), ...tickets];
+    } else {
+      await Future.delayed(const Duration(milliseconds: 600));
+      tickets = [
+        SupportTicket(
+          category: category,
+          message: message,
+          createdAt: DateTime.now(),
+          rideSummary: ride == null ? '' : '${ride.pickup.name} → ${ride.dropoff.name}',
+        ),
+        ...tickets,
+      ];
+      _prefs.setString('offline_tickets', jsonEncode(tickets.map((t) => t.toJson()).toList()));
     }
     notifyListeners();
   }

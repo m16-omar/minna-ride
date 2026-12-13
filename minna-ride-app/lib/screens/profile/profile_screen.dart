@@ -100,7 +100,20 @@ class ProfileScreen extends StatelessWidget {
             await app.setDriverMode(toDriver);
             if (context.mounted) Navigator.pushNamedAndRemoveUntil(context, toDriver ? Routes.driver : Routes.home, (_) => false);
           }),
-          _tile(Icons.shield_outlined, 'Safety', 'Emergency number 112', () {}),
+          _tile(
+            Icons.shield_outlined,
+            'Safety',
+            app.contacts.isEmpty
+                ? 'Add emergency contacts for SOS'
+                : '${app.contacts.length} emergency ${app.contacts.length == 1 ? 'contact' : 'contacts'}',
+            () => Navigator.pushNamed(context, Routes.safety),
+          ),
+          _tile(
+            Icons.support_agent_rounded,
+            'Help & Support',
+            app.tickets.any((t) => t.isOpen) ? '${app.tickets.where((t) => t.isOpen).length} open report(s)' : 'FAQs and report a problem',
+            () => Navigator.pushNamed(context, Routes.help),
+          ),
           const SizedBox(height: 20),
           OutlinedButton.icon(
             icon: const Icon(Icons.logout_rounded, color: AppColors.red),

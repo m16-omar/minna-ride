@@ -138,11 +138,14 @@ minna-ride-app/lib/
 | POST | `/api/rides/estimate/` | fares + ETAs for every vehicle type |
 | GET/POST | `/api/rides/` | history / request a ride |
 | GET | `/api/rides/active/`, `/api/rides/<id>/` | ride status (auto-matches demo drivers) |
-| POST | `/api/rides/<id>/cancel/` `status/` `pay/` `rate/` | ride lifecycle |
+| POST | `/api/rides/<id>/cancel/` `status/` `pay/` `rate/` `rate-rider/` | ride lifecycle (driver rates the rider with `rate-rider/`) |
 | POST | `/api/rides/<id>/accept/` `reject/` | driver actions |
 | GET/POST | `/api/driver/status/` | go online/offline, location |
 | GET | `/api/driver/requests/`, `/api/driver/earnings/` | driver feed, earnings |
 | GET/POST | `/api/wallet/`, `/api/wallet/topup/` | wallet |
+| GET/POST/DELETE | `/api/safety/contacts/`, `/api/safety/contacts/<id>/` | emergency contacts (up to 5) |
+| POST | `/api/safety/sos/` | raise an SOS: shows in the admin at once, returns contacts to text |
+| GET/POST | `/api/support/tickets/` | report a problem; replies written in the admin show in the app |
 
 ---
 

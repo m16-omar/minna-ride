@@ -241,6 +241,12 @@ class DriverController extends ChangeNotifier {
     _notify();
   }
 
+  /// The driver rates the rider after a trip. Simulated (local) trips have no server ride to rate.
+  Future<void> rateRider(Ride r, int stars) async {
+    if (r.isLocal || !app.useApi) return;
+    await app.api.post('rides/${r.id}/rate-rider/', {'stars': stars});
+  }
+
   void dismissSummary() {
     justCompleted = null;
     _notify();
