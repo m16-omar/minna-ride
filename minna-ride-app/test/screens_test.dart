@@ -6,6 +6,8 @@ import 'package:minna_ride/screens/safety/safety_screen.dart';
 import 'package:minna_ride/screens/support/help_screen.dart';
 import 'package:minna_ride/screens/support/report_problem_screen.dart';
 import 'package:minna_ride/state/app_state.dart';
+import 'package:minna_ride/widgets/common.dart';
+import 'package:minna_ride/data/dummy_data.dart';
 import 'package:provider/provider.dart';
 
 Widget _wrap(AppState app, Widget child) => ChangeNotifierProvider.value(
@@ -58,5 +60,13 @@ void main() {
     await tester.tap(find.text('Send report'));
     await tester.pump();
     expect(find.text('Please describe the problem in a sentence or two.'), findsOneWidget);
+  });
+
+  testWidgets('Demo driver avatars come from the bundled pictures', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Avatar(name: 'Usman Garba', url: '/static/avatars/m5.png')));
+    final a = tester.widget<CircleAvatar>(find.byType(CircleAvatar));
+    expect((a.foregroundImage as AssetImage).assetName, 'assets/avatars/m5.png');
+    final usman = DummyData.driversAround(9.6, 6.5).firstWhere((d) => d.name == 'Usman Garba');
+    expect(usman.photoUrl, '/static/avatars/m5.png');
   });
 }

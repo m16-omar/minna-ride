@@ -11,7 +11,7 @@ class User(AbstractUser):
 
     phone = models.CharField(max_length=20, unique=True, null=True, blank=True)
     role = models.CharField(max_length=10, choices=ROLE_CHOICES, default=ROLE_RIDER)
-    photo_url = models.URLField(blank=True)
+    photo_url = models.CharField(max_length=500, blank=True, help_text="Full URL, or a path such as /static/avatars/m1.png")
 
     @property
     def display_name(self):

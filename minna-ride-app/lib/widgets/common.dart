@@ -96,11 +96,20 @@ class Avatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final initials = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).take(2).map((p) => p[0].toUpperCase()).join();
+    // The built-in demo avatars ship with the app, so they show instantly and offline.
+    final bundled = RegExp(r'/static/avatars/([a-z0-9_]+\.png)$').firstMatch(url);
+    final ImageProvider? image = url.isEmpty
+        ? null
+        : bundled != null
+            ? AssetImage('assets/avatars/${bundled.group(1)}')
+            : url.startsWith('http')
+                ? NetworkImage(url)
+                : null;
     return CircleAvatar(
       radius: radius,
       backgroundColor: AppColors.greenLight,
-      foregroundImage: url.isEmpty ? null : NetworkImage(url),
-      onForegroundImageError: url.isEmpty ? null : (_, _) {},
+      foregroundImage: image,
+      onForegroundImageError: image == null ? null : (_, _) {},
       child: Text(initials, style: TextStyle(color: AppColors.greenDark, fontWeight: FontWeight.w800, fontSize: radius * 0.6)),
     );
   }
