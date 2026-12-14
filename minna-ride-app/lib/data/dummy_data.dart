@@ -42,18 +42,18 @@ class DummyData {
   ];
 
   static const _drivers = [
-    ('Musa Abubakar', 'keke', 'Bajaj RE Keke', 'Yellow', 'MNA-201-KK', 4.92, 1240),
-    ('Ibrahim Sani', 'keke', 'TVS King Deluxe', 'Green', 'MNA-318-KK', 4.85, 860),
-    ('Aisha Mohammed', 'keke', 'Bajaj RE Keke', 'Yellow', 'MNA-442-KK', 4.97, 1530),
-    ('Yusuf Danladi', 'keke', 'Piaggio Ape', 'Blue', 'MNA-509-KK', 4.78, 410),
-    ('Emeka Okafor', 'mini', 'Toyota Yaris', 'Silver', 'MKW-123-NG', 4.88, 720),
-    ('Fatima Bello', 'mini', 'Kia Picanto', 'Red', 'MKW-456-NG', 4.95, 980),
-    ('Usman Garba', 'sedan', 'Toyota Corolla 2016', 'Black', 'LKJ-782-NG', 4.90, 2100),
-    ('Grace Adeyemi', 'sedan', 'Honda Accord 2015', 'Grey', 'ABC-901-NG', 4.83, 650),
-    ('Abdullahi Kolo', 'sedan', 'Toyota Camry 2017', 'White', 'MNA-777-AA', 4.96, 1890),
-    ('Hassan Idris', 'suv', 'Toyota Highlander', 'Black', 'MNA-650-SV', 4.91, 540),
-    ('Zainab Yakubu', 'suv', 'Lexus RX 350', 'White', 'MNA-888-SV', 4.99, 330),
-    ('Bala Ndagi', 'keke', 'Bajaj RE Keke', 'Yellow', 'MNA-233-KK', 4.80, 1010),
+    ('Musa Abubakar', 'keke', 'Bajaj RE Keke', 'Yellow', 'MNA-201-KK', 4.92, 1240, 'men/30'),
+    ('Ibrahim Sani', 'keke', 'TVS King Deluxe', 'Green', 'MNA-318-KK', 4.85, 860, 'men/16'),
+    ('Aisha Mohammed', 'keke', 'Bajaj RE Keke', 'Yellow', 'MNA-442-KK', 4.97, 1530, 'women/36'),
+    ('Yusuf Danladi', 'keke', 'Piaggio Ape', 'Blue', 'MNA-509-KK', 4.78, 410, 'men/53'),
+    ('Emeka Okafor', 'mini', 'Toyota Yaris', 'Silver', 'MKW-123-NG', 4.88, 720, 'men/54'),
+    ('Fatima Bello', 'mini', 'Kia Picanto', 'Red', 'MKW-456-NG', 4.95, 980, 'women/62'),
+    ('Usman Garba', 'sedan', 'Toyota Corolla 2016', 'Black', 'LKJ-782-NG', 4.90, 2100, 'men/80'),
+    ('Grace Adeyemi', 'sedan', 'Honda Accord 2015', 'Grey', 'ABC-901-NG', 4.83, 650, 'women/92'),
+    ('Abdullahi Kolo', 'sedan', 'Toyota Camry 2017', 'White', 'MNA-777-AA', 4.96, 1890, 'men/91'),
+    ('Hassan Idris', 'suv', 'Toyota Highlander', 'Black', 'MNA-650-SV', 4.91, 540, 'men/83'),
+    ('Zainab Yakubu', 'suv', 'Lexus RX 350', 'White', 'MNA-888-SV', 4.99, 330, 'women/16'),
+    ('Bala Ndagi', 'keke', 'Bajaj RE Keke', 'Yellow', 'MNA-233-KK', 4.80, 1010, 'men/59'),
   ];
 
   /// Drivers scattered around a point, so cars show up near the user.
@@ -67,7 +67,7 @@ class DummyData {
         id: i,
         name: d.$1,
         phone: '+23480900000${i.toString().padLeft(2, '0')}',
-        photoUrl: 'https://i.pravatar.cc/300?img=${(i * 5) % 70}',
+        photoUrl: 'https://randomuser.me/api/portraits/${d.$8}.jpg',
         vehicleCode: vt.code,
         vehicleName: vt.name,
         carModel: d.$3,

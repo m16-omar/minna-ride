@@ -49,18 +49,18 @@ VEHICLES = [
 ]
 
 DRIVERS = [
-    ("Musa", "Abubakar", "keke", "Bajaj RE Keke", "Yellow", "MNA-201-KK", "4.92", 1240),
-    ("Ibrahim", "Sani", "keke", "TVS King Deluxe", "Green", "MNA-318-KK", "4.85", 860),
-    ("Aisha", "Mohammed", "keke", "Bajaj RE Keke", "Yellow", "MNA-442-KK", "4.97", 1530),
-    ("Yusuf", "Danladi", "keke", "Piaggio Ape", "Blue", "MNA-509-KK", "4.78", 410),
-    ("Emeka", "Okafor", "mini", "Toyota Yaris", "Silver", "MKW-123-NG", "4.88", 720),
-    ("Fatima", "Bello", "mini", "Kia Picanto", "Red", "MKW-456-NG", "4.95", 980),
-    ("Usman", "Garba", "sedan", "Toyota Corolla 2016", "Black", "LKJ-782-NG", "4.90", 2100),
-    ("Grace", "Adeyemi", "sedan", "Honda Accord 2015", "Grey", "ABC-901-NG", "4.83", 650),
-    ("Abdullahi", "Kolo", "sedan", "Toyota Camry 2017", "White", "MNA-777-AA", "4.96", 1890),
-    ("Hassan", "Idris", "suv", "Toyota Highlander", "Black", "MNA-650-SV", "4.91", 540),
-    ("Zainab", "Yakubu", "suv", "Lexus RX 350", "White", "MNA-888-SV", "4.99", 330),
-    ("Bala", "Ndagi", "keke", "Bajaj RE Keke", "Yellow", "MNA-233-KK", "4.80", 1010),
+    ("Musa", "Abubakar", "keke", "Bajaj RE Keke", "Yellow", "MNA-201-KK", "4.92", 1240, "men/30"),
+    ("Ibrahim", "Sani", "keke", "TVS King Deluxe", "Green", "MNA-318-KK", "4.85", 860, "men/16"),
+    ("Aisha", "Mohammed", "keke", "Bajaj RE Keke", "Yellow", "MNA-442-KK", "4.97", 1530, "women/36"),
+    ("Yusuf", "Danladi", "keke", "Piaggio Ape", "Blue", "MNA-509-KK", "4.78", 410, "men/53"),
+    ("Emeka", "Okafor", "mini", "Toyota Yaris", "Silver", "MKW-123-NG", "4.88", 720, "men/54"),
+    ("Fatima", "Bello", "mini", "Kia Picanto", "Red", "MKW-456-NG", "4.95", 980, "women/62"),
+    ("Usman", "Garba", "sedan", "Toyota Corolla 2016", "Black", "LKJ-782-NG", "4.90", 2100, "men/80"),
+    ("Grace", "Adeyemi", "sedan", "Honda Accord 2015", "Grey", "ABC-901-NG", "4.83", 650, "women/92"),
+    ("Abdullahi", "Kolo", "sedan", "Toyota Camry 2017", "White", "MNA-777-AA", "4.96", 1890, "men/91"),
+    ("Hassan", "Idris", "suv", "Toyota Highlander", "Black", "MNA-650-SV", "4.91", 540, "men/83"),
+    ("Zainab", "Yakubu", "suv", "Lexus RX 350", "White", "MNA-888-SV", "4.99", 330, "women/16"),
+    ("Bala", "Ndagi", "keke", "Bajaj RE Keke", "Yellow", "MNA-233-KK", "4.80", 1010, "men/59"),
 ]
 
 DEMO_RIDER_PHONE = "+2348012345678"
@@ -92,11 +92,11 @@ class Command(BaseCommand):
 
         centre_lat, centre_lng = 9.6139, 6.5569
         drivers = []
-        for i, (first, last, code, model, color, plate, rating, trips) in enumerate(DRIVERS, start=1):
+        for i, (first, last, code, model, color, plate, rating, trips, photo) in enumerate(DRIVERS, start=1):
             phone = f"+23480900000{i:02d}"
             user, _ = User.objects.update_or_create(phone=phone, defaults={
                 "username": phone, "first_name": first, "last_name": last, "role": User.ROLE_DRIVER,
-                "photo_url": f"https://i.pravatar.cc/300?img={(i * 5) % 70}",
+                "photo_url": f"https://randomuser.me/api/portraits/{photo}.jpg",
             })
             driver, _ = DriverProfile.objects.update_or_create(user=user, defaults={
                 "vehicle_type": vtypes[code], "car_model": model, "car_color": color, "plate_number": plate,
