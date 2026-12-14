@@ -44,15 +44,15 @@ class DummyData {
   static const _drivers = [
     ('Musa Abubakar', 'keke', 'Bajaj RE Keke', 'Yellow', 'MNA-201-KK', 4.92, 1240, 'm1'),
     ('Ibrahim Sani', 'keke', 'TVS King Deluxe', 'Green', 'MNA-318-KK', 4.85, 860, 'm2'),
-    ('Aisha Mohammed', 'keke', 'Bajaj RE Keke', 'Yellow', 'MNA-442-KK', 4.97, 1530, 'f1'),
+    ('Aminu Mohammed', 'keke', 'Bajaj RE Keke', 'Yellow', 'MNA-442-KK', 4.97, 1530, 'm9'),
     ('Yusuf Danladi', 'keke', 'Piaggio Ape', 'Blue', 'MNA-509-KK', 4.78, 410, 'm3'),
     ('Emeka Okafor', 'mini', 'Toyota Yaris', 'Silver', 'MKW-123-NG', 4.88, 720, 'm4'),
-    ('Fatima Bello', 'mini', 'Kia Picanto', 'Red', 'MKW-456-NG', 4.95, 980, 'f2'),
+    ('Faruk Bello', 'mini', 'Kia Picanto', 'Red', 'MKW-456-NG', 4.95, 980, 'm10'),
     ('Usman Garba', 'sedan', 'Toyota Corolla 2016', 'Black', 'LKJ-782-NG', 4.90, 2100, 'm5'),
-    ('Grace Adeyemi', 'sedan', 'Honda Accord 2015', 'Grey', 'ABC-901-NG', 4.83, 650, 'f3'),
+    ('Nasiru Adamu', 'sedan', 'Honda Accord 2015', 'Grey', 'ABC-901-NG', 4.83, 650, 'm11'),
     ('Abdullahi Kolo', 'sedan', 'Toyota Camry 2017', 'White', 'MNA-777-AA', 4.96, 1890, 'm6'),
     ('Hassan Idris', 'suv', 'Toyota Highlander', 'Black', 'MNA-650-SV', 4.91, 540, 'm7'),
-    ('Zainab Yakubu', 'suv', 'Lexus RX 350', 'White', 'MNA-888-SV', 4.99, 330, 'f4'),
+    ('Zakari Yakubu', 'suv', 'Lexus RX 350', 'White', 'MNA-888-SV', 4.99, 330, 'm12'),
     ('Bala Ndagi', 'keke', 'Bajaj RE Keke', 'Yellow', 'MNA-233-KK', 4.80, 1010, 'm8'),
   ];
 
